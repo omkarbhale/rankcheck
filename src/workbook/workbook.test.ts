@@ -9,8 +9,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { inflateRawSync } from 'node:zlib';
 import ExcelJS from 'exceljs';
 import { type ColumnMap, type Config, type RowResult, WorkbookLockedError } from '../contracts/index.ts';
+import { skipReason } from '../engine/row.ts';
 import { loadWorkbook } from './exceljs-fixes.ts';
-import { createWorkbookIO, domainOf, workbookIO } from './index.ts';
+import { createWorkbookIO, workbookIO } from './index.ts';
 
 const fixture = (name: string): Buffer =>
   readFileSync(fileURLToPath(new URL(`../../test/fixtures/workbooks/${name}`, import.meta.url)));
@@ -157,17 +158,6 @@ function part(path: string, name: string): string {
   throw new Error(`no ${name} in ${path}`);
 }
 
-test('domainOf lower-cases the host and drops www.', () => {
-  assert.equal(domainOf('https://www.Example.com/x'), 'example.com');
-  assert.equal(domainOf('  Example.com/shoes?a=b c '), 'example.com');
-  assert.equal(domainOf('http://shop.example.co.uk.:8080/'), 'shop.example.co.uk');
-  assert.equal(domainOf('https://bücher.example/'), 'xn--bcher-kva.example');
-  for (const bad of ['', 'not a url', 'N/A', 'example', '1.5', '10.0.0.1', 'mailto:a@example.com', 'a@example.com']) {
-    assert.equal(domainOf(bad), null, bad);
-  }
-  assert.equal(domainOf('ftp://example.com/'), null);
-});
-
 test('inspect detects the mixed-case Keyword / URL / Ranking header', async () => {
   const info = await workbookIO.inspect(fixture('formatted.xlsx'), 'formatted.xlsx');
   assert.deepEqual(info.sheets, ['Keywords', 'Read me']);
@@ -210,30 +200,27 @@ test('inspect rejects a file that is not an .xlsx workbook', async () => {
   await assert.rejects(workbookIO.inspect(Buffer.from('Keyword,URL\n'), 'list.csv'), /list\.csv is not an \.xlsx/);
 });
 
-test('readRows trims keywords, parses domains and marks rows to skip', async () => {
+test('readRows trims keywords, parses domains and leaves rows to skip recognisable', async () => {
   const rows = await workbookIO.readRows(fixture('formatted.xlsx'), 'Keywords', columns, input);
   assert.deepEqual(
-    rows.map((r) => [r.key.row, r.key.keyword, r.key.domain, r.existingRanking, r.skip]),
+    rows.map((r) => [r.key.row, r.key.keyword, r.key.domain, r.existingRanking]),
     [
-      [2, 'trail running shoes', 'example.com', null, undefined],
-      [3, 'road running shoes', 'example.com', 7, undefined],
-      [4, 'running socks', 'example.com', null, undefined],
-      [5, '', 'example.com', null, 'empty-keyword'],
-      [6, 'no address', null, null, 'invalid-url'],
-      [7, 'running shorts', 'shop.example.com', '>20', undefined],
+      [2, 'trail running shoes', 'example.com', null],
+      [3, 'road running shoes', 'example.com', 7],
+      [4, 'running socks', 'example.com', null],
+      [5, '', 'example.com', null],
+      [6, 'no address', null, null],
+      [7, 'running shorts', 'shop.example.com', '>20'],
     ],
   );
   assert.equal(rows[0]?.url, 'https://www.Example.com/shoes/trail');
   assert.equal(rows[0]?.key.sheet, 'Keywords');
 
-  const skipping = await workbookIO.readRows(fixture('formatted.xlsx'), 'Keywords', columns, {
-    ...input,
-    skip_rows_with_ranking: true,
-  });
-  assert.deepEqual(
-    skipping.filter((r) => r.skip === 'has-ranking').map((r) => r.key.row),
-    [3, 7],
-  );
+  // The engine's rule, applied to these rows.
+  const cfg = (skip_rows_with_ranking: boolean) => ({ input: { ...input, skip_rows_with_ranking } }) as Config;
+  const skips = (skip: boolean) => rows.flatMap((r) => skipReason(r, cfg(skip)) ?? []);
+  assert.deepEqual(skips(false), ['empty-keyword', 'invalid-url']);
+  assert.deepEqual(skips(true), ['has-ranking', 'empty-keyword', 'invalid-url', 'has-ranking']);
 });
 
 test('readRows rejects an unknown sheet or column', async () => {

@@ -1,9 +1,9 @@
 // Inspecting a workbook and reading its rows.
 import type ExcelJS from 'exceljs';
-import type { ColumnMap, Config, InputRow, SkipReason, WorkbookInfo } from '../contracts/index.ts';
+import type { ColumnMap, Config, InputRow, WorkbookInfo } from '../contracts/index.ts';
+import { domainOf } from '../serp/match.ts';
 import { cellText, columnNumber } from './cells.ts';
 import { detectColumns } from './columns.ts';
-import { domainOf } from './domain.ts';
 import { loadWorkbook } from './exceljs-fixes.ts';
 import { lostContentWarnings, zipEntryNames } from './package-parts.ts';
 
@@ -78,12 +78,12 @@ export async function inspect(bytes: Uint8Array, fileName: string, cfg?: Config[
   return info;
 }
 
-export async function readRows(
-  bytes: Uint8Array,
-  sheetName: string,
-  map: ColumnMap,
-  cfg: Config['input'],
-): Promise<InputRow[]> {
+/**
+ * Every row with a keyword or a URL, as read. A row to skip is recognisable from its data: an empty
+ * `key.keyword`, a null `key.domain`, or (when configured) a non-null `existingRanking`. The engine
+ * turns that into SKIPPED, with the setting in force then, so the setting is not applied here.
+ */
+export async function readRows(bytes: Uint8Array, sheetName: string, map: ColumnMap): Promise<InputRow[]> {
   const sheet = sheetNamed(await loadWorkbook(bytes), sheetName);
   const keywordColumn = mappedColumn(map.keyword);
   const urlColumn = mappedColumn(map.url);
@@ -92,23 +92,11 @@ export async function readRows(
   return dataRows(sheet, map.headerRow, [keywordColumn, urlColumn]).map((row) => {
     const keyword = cellText(row.getCell(keywordColumn).value).trim();
     const url = cellText(row.getCell(urlColumn).value);
-    const domain = domainOf(url);
-    const existingRanking = rankingColumn === null ? null : rankingValue(row.getCell(rankingColumn).value);
-    const input: InputRow = {
-      key: { sheet: sheetName, row: row.number, keyword, domain },
+    return {
+      key: { sheet: sheetName, row: row.number, keyword, domain: domainOf(url) },
       url,
-      existingRanking,
+      existingRanking: rankingColumn === null ? null : rankingValue(row.getCell(rankingColumn).value),
     };
-    const skip: SkipReason | null =
-      keyword === ''
-        ? 'empty-keyword'
-        : domain === null
-          ? 'invalid-url'
-          : cfg.skip_rows_with_ranking && existingRanking !== null
-            ? 'has-ranking'
-            : null;
-    if (skip) input.skip = skip;
-    return input;
   });
 }
 

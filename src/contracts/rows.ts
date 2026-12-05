@@ -27,7 +27,6 @@ export interface InputRow {
   key: RowKey;
   url: string; // raw cell text
   existingRanking: string | number | null;
-  skip?: SkipReason; // set by readRows: the row is SKIPPED without being searched
 }
 
 export interface MatchedResult {

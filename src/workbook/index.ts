@@ -6,8 +6,6 @@ import { loadWorkbook } from './exceljs-fixes.ts';
 import { inspect, readRows, sheetNamed } from './read.ts';
 import { fillSheet } from './write.ts';
 
-export { domainOf } from './domain.ts';
-
 /** `rename` is replaceable so that tests can simulate a locked target on any platform. */
 export function createWorkbookIO(fs: { rename: typeof rename } = { rename }): WorkbookIO {
   return {
