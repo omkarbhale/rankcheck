@@ -10,4 +10,5 @@ export type * from './metrics.ts';
 export type * from './policy.ts';
 export * from './rows.ts';
 export type * from './serp.ts';
+export type * from './setup.ts';
 export type * from './workbook.ts';

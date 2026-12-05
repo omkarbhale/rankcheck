@@ -15,6 +15,7 @@ import type {
   RunEngine,
   RunPhase,
   SearchTab,
+  SetupActions,
 } from '../contracts/index.ts';
 import { rowKeyId } from '../contracts/index.ts';
 import type { EngineContext } from './runs.ts';
@@ -57,6 +58,45 @@ export function fakeCaptchaTab(): { tab: SearchTab; solved: Promise<void>; click
   };
   const tab = { id: 'fake', cdp: () => cdp } as unknown as SearchTab;
   return { tab, solved, clicks };
+}
+
+/**
+ * Setup actions that only note what was asked. The consent page waits for `answer` or a cancel; with a `bridge` it is
+ * also streamed, as the fake captcha, and a click on its button answers it.
+ */
+export function fakeSetup(options: { bridge?: HandoffBridge } = {}) {
+  const calls: string[] = [];
+  let release: () => void = () => {};
+  const done = (what: string) => async () => {
+    calls.push(what);
+    return { ok: true, message: `did ${what}` };
+  };
+  const actions: SetupActions = {
+    info: async () => ({
+      extension: { folder: 'ext', custom: false, version: null, inChrome: '0.8.1' },
+      profileDir: 'profile',
+    }),
+    copyExtension: done('copy'),
+    downloadExtension: done('download'),
+    useExtensionFolder: async (folder) => {
+      throw new Error(`not an unpacked extension: ${folder}`);
+    },
+    resetProfile: done('reset'),
+    async consent(channel, signal, waiting) {
+      const fake = fakeCaptchaTab();
+      waiting();
+      await options.bridge?.start(fake.tab, channel);
+      const answered = await new Promise<boolean>((resolve) => {
+        signal.addEventListener('abort', () => resolve(false));
+        release = () => resolve(true);
+        if (options.bridge) void fake.solved.then(() => resolve(true));
+      });
+      await options.bridge?.stop();
+      if (options.bridge) channel.send({ type: 'ended', outcome: answered ? 'resolved' : 'stopped' });
+      return answered ? { ok: true, message: 'Answered.' } : { ok: false, message: 'Cancelled.' };
+    },
+  };
+  return { calls, actions, answer: () => release() };
 }
 
 export interface FakeEngineOptions {

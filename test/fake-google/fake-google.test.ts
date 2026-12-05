@@ -11,6 +11,8 @@ import { matchTarget } from '../../src/serp/match.ts';
 import {
   attachFakeGoogle,
   CAPTCHA_ORIGIN,
+  captchaInputFocused,
+  captchaReady,
   CAPTCHA_TARGETS,
   createRouter,
   DEFAULT_SCENARIOS,
@@ -286,7 +288,9 @@ describe('in headless Chrome', { skip: testChromeSkip(), timeout: 180_000 }, () 
     assert.equal(outcome, 'failed');
     assert.ok(fake.requests.some((r) => r.url === 'https://example.org/from-frame' && r.action === 'failed'));
 
+    await captchaReady(page);
     await page.mouse.click(CAPTCHA_TARGETS.input.x, CAPTCHA_TARGETS.input.y);
+    await captchaInputFocused(frame);
     await page.keyboard.type('hello');
     await page.waitForFunction(() => document.getElementById('fg-typed')?.textContent === 'hello');
 

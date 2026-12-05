@@ -1,12 +1,13 @@
 // packaging/build.mjs, with a stand-in node.exe so nothing is downloaded.
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import pkg from '../../package.json' with { type: 'json' };
@@ -42,9 +43,9 @@ async function extract(files: Map<string, Buffer>, dir: string) {
 }
 
 /** Runs the extracted application where no node_modules folder can help it. */
-async function runApp(dir: string) {
+async function runApp(dir: string, ...args: string[]) {
   const app = path.join(dir, 'rankcheck', 'app', 'rankcheck.mjs');
-  const { stdout } = await run(process.execPath, [app], { cwd: dir });
+  const { stdout } = await run(process.execPath, [app, ...args], { cwd: dir });
   return stdout.trim();
 }
 
@@ -72,7 +73,37 @@ test('the zip has the layout in the design, and the app in it runs by itself', a
   assert.equal(files.get('rankcheck/runtime/node.exe')?.toString(), 'stand-in for node.exe');
 
   await extract(files, dir);
-  assert.equal(await runApp(dir), `rankcheck ${pkg.version}`);
+  assert.equal(await runApp(dir, '--version'), `rankcheck ${pkg.version}`);
+});
+
+test('the bundled app starts, serves the UI beside it and quits when asked', async (t) => {
+  const { dir, node, out } = await workspace(t);
+  await extract(await buildZip(node, out), dir);
+  const localAppData = path.join(dir, 'local app data');
+  const data = path.join(localAppData, 'rankcheck');
+  await mkdir(data, { recursive: true });
+  await writeFile(path.join(data, 'config.toml'), '[ui]\nopen_window = false\n');
+
+  const app = spawn(process.execPath, [path.join(dir, 'rankcheck', 'app', 'rankcheck.mjs')], {
+    cwd: dir,
+    env: { ...process.env, LOCALAPPDATA: localAppData },
+  });
+  t.after(() => void app.kill('SIGKILL'));
+  let output = '';
+  app.stdout.on('data', (chunk) => (output += chunk));
+  app.stderr.on('data', (chunk) => (output += chunk));
+  const exited = new Promise((resolve) => app.once('exit', resolve));
+  let address: RegExpExecArray | null = null;
+  for (let i = 0; i < 300 && !address; i++) {
+    await delay(100);
+    address = /(http:\/\/127\.0\.0\.1:\d+)\/#([\w-]+)/.exec(output);
+  }
+  assert.ok(address, output);
+  const [, origin, token] = address;
+  const page = await (await fetch(`${origin}/`)).text();
+  assert.match(page, /<title>rankcheck<\/title>/);
+  await fetch(`${origin}/api/quit`, { method: 'POST', headers: { 'x-rankcheck-token': token! } });
+  assert.equal(await exited, 0, output);
 });
 
 test('the launcher and the README are Windows text, and the launcher starts the bundled node minimised', async (t) => {

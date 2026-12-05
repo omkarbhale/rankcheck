@@ -34,6 +34,9 @@ test('the banner says what the run is doing', () => {
   assert.equal(running({ s: 'cooldown', untilMs: until, reason: 'captcha' }), 'Cooling down until 14:32');
   assert.equal(running({ s: 'outside-hours', untilMs: until }), 'Outside active hours, waiting until 14:32');
   assert.equal(running({ s: 'break', untilMs: NOW - 1 }), 'Running');
+  // A notice is not hidden by what the run is waiting for.
+  const locked = status('running', { policy: { s: 'break', untilMs: until }, message: 'Close the workbook' });
+  assert.deepEqual(banner(locked, true, NOW), { tone: 'warn', text: 'Close the workbook · Break until 14:32' });
   assert.equal(banner(status('paused', { message: 'Paused by you' }), true, NOW).text, 'Paused by you');
   const waiting = status('attention', { attention: { reason: 'captcha', sinceMs: NOW } });
   assert.deepEqual(banner(waiting, true, NOW), { tone: 'warn', text: 'Waiting for you (captcha)' });

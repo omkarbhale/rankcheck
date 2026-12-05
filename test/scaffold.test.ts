@@ -27,7 +27,8 @@ test('WorkbookLockedError carries the path and cause', () => {
   assert.equal(error.cause, cause);
 });
 
-test('main prints the version', () => {
+test('main --version prints the version', () => {
   const main = fileURLToPath(new URL('../src/main.ts', import.meta.url));
-  assert.equal(execFileSync(process.execPath, [main], { encoding: 'utf8' }).trim(), `rankcheck ${pkg.version}`);
+  const out = execFileSync(process.execPath, [main, '--version'], { encoding: 'utf8' });
+  assert.equal(out.trim(), `rankcheck ${pkg.version}`);
 });

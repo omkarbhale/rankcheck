@@ -27,6 +27,21 @@ export const percent = (share) =>
 
 export const ACTIVE_PHASES = ['running', 'pausing', 'paused', 'attention', 'stopping'];
 
+function running(policy, now) {
+  const waiting = policy.untilMs > now;
+  if (policy.s === 'waiting-gap' && waiting) {
+    return { tone: 'ok', text: `Running · next search in ${Math.ceil((policy.untilMs - now) / 1000)} s` };
+  }
+  if (policy.s === 'break' && waiting) return { tone: 'info', text: `Break until ${clockTime(policy.untilMs)}` };
+  if (policy.s === 'cooldown' && waiting) {
+    return { tone: 'info', text: `Cooling down until ${clockTime(policy.untilMs)}` };
+  }
+  if (policy.s === 'outside-hours' && waiting) {
+    return { tone: 'info', text: `Outside active hours, waiting until ${clockTime(policy.untilMs)}` };
+  }
+  return { tone: 'ok', text: 'Running' };
+}
+
 /** The state banner: `tone` is one of idle, ok, info, warn, bad. */
 export function banner(status, hasRun, now) {
   const { phase, policy, message, attention } = status;
@@ -36,19 +51,11 @@ export function banner(status, hasRun, now) {
   }
   switch (phase) {
     case 'running': {
-      const waiting = policy.untilMs > now;
-      if (policy.s === 'waiting-gap' && waiting) {
-        return { tone: 'ok', text: `Running · next search in ${Math.ceil((policy.untilMs - now) / 1000)} s` };
-      }
-      if (policy.s === 'break' && waiting) return { tone: 'info', text: `Break until ${clockTime(policy.untilMs)}` };
-      if (policy.s === 'cooldown' && waiting) {
-        return { tone: 'info', text: `Cooling down until ${clockTime(policy.untilMs)}` };
-      }
-      if (policy.s === 'outside-hours' && waiting) {
-        return { tone: 'info', text: `Outside active hours, waiting until ${clockTime(policy.untilMs)}` };
-      }
-      // A message while running is a notice, such as a workbook that cannot be saved.
-      return message ? { tone: 'warn', text: message } : { tone: 'ok', text: 'Running' };
+      const state = running(policy, now);
+      // A message while running is a notice, such as a workbook that cannot be saved. It stays in front of what
+      // the run is waiting for.
+      if (!message) return state;
+      return { tone: 'warn', text: state.text === 'Running' ? message : `${message} · ${state.text}` };
     }
     case 'pausing':
       return { tone: 'warn', text: 'Pausing after the page in progress' };

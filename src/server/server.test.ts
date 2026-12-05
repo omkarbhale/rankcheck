@@ -15,6 +15,7 @@ import type {
   PreviewResponse,
   RowsResponse,
   RunResponse,
+  SetupResponse,
   StateResponse,
   WorkbookUploadResponse,
   WsServerMsg,
@@ -25,7 +26,7 @@ import { workbookIO } from '../workbook/index.ts';
 import { estimateMs } from './estimate.ts';
 import { parseCsv, readHistory } from './history.ts';
 import { fileManager, openInExplorer, type ServerOptions, startServer } from './server.ts';
-import { FAKE_PREFLIGHT, FakeEngine, sampleWorkbook } from './testing.ts';
+import { FAKE_PREFLIGHT, FakeEngine, fakeSetup, sampleWorkbook } from './testing.ts';
 import { claimInstance, LOCK_FILE } from './window.ts';
 
 interface Harness {
@@ -511,6 +512,70 @@ test('a notice replaces the banner message until cleared', async (t) => {
   assert.match((await h.call<StateResponse>('GET', '/api/state')).message!, /Close keywords/);
   h.server.setNotice(null);
   assert.equal((await h.call<StateResponse>('GET', '/api/state')).message, null);
+});
+
+test('without setup actions the setup routes do not exist', async (t) => {
+  const h = await harness(t);
+  assert.equal((await h.call('GET', '/api/setup')).status, 404);
+  assert.equal((await h.call('POST', '/api/setup/consent')).status, 404);
+});
+
+test('setup actions answer with their result, and wait for a run to be over', async (t) => {
+  const setup = fakeSetup();
+  const h = await harness(t, { setup: setup.actions, stepMs: 60_000 });
+  const info = await h.call<SetupResponse & { status: number }>('GET', '/api/setup');
+  assert.deepEqual([info.extension.inChrome, info.consentWaiting], ['0.8.1', false]);
+  for (const [route, name] of [
+    ['copy-extension', 'copy'],
+    ['download-extension', 'download'],
+    ['reset-profile', 'reset'],
+  ]) {
+    assert.deepEqual(await h.call('POST', `/api/setup/${route}`), { status: 200, ok: true, message: `did ${name}` });
+  }
+  // A failure is an answer for the person, not a server error.
+  const folder = await h.call('POST', '/api/setup/extension-folder', { folder: ' C:\\nowhere ' });
+  assert.deepEqual(folder, { status: 200, ok: false, message: 'not an unpacked extension: C:\\nowhere' });
+  assert.equal((await h.call('POST', '/api/setup/extension-folder', {})).status, 400);
+
+  await openRun(h, 2);
+  await h.call('POST', '/api/run/start');
+  assert.equal((await h.call('POST', '/api/setup/copy-extension')).status, 409);
+  assert.equal((await h.call('POST', '/api/setup/consent')).status, 409);
+  assert.deepEqual(setup.calls, ['copy', 'download', 'reset']);
+});
+
+test('the consent step reports on the WebSocket, can be cancelled, and holds runs and checks back', async (t) => {
+  const setup = fakeSetup();
+  const h = await harness(t, { setup: setup.actions });
+  const client = connect(h);
+  await client.opened;
+  const events = () => client.messages.flatMap((m) => (m.topic === 'setup' ? [m.data] : []));
+  await openRun(h, 2);
+
+  assert.equal((await h.call('POST', '/api/setup/consent')).ok, true);
+  await until('waiting', () => events().length === 1);
+  assert.deepEqual(events(), [{ state: 'waiting' }]);
+  assert.equal((await h.call<SetupResponse>('GET', '/api/setup')).consentWaiting, true);
+  assert.deepEqual(await h.call('POST', '/api/run/start'), {
+    status: 200,
+    ok: false,
+    reason: 'finish the setup step in progress first',
+  });
+  assert.equal((await h.call('GET', '/api/preflight')).status, 409);
+  assert.equal((await h.call('POST', '/api/setup/reset-profile')).status, 409);
+
+  assert.equal((await h.call('POST', '/api/setup/consent/cancel')).ok, true);
+  await until('the end', () => events().length === 2);
+  assert.deepEqual(events()[1], { state: 'ended', ok: false, message: 'Cancelled.' });
+  assert.equal((await h.call('POST', '/api/setup/consent/cancel')).ok, false);
+
+  await h.call('POST', '/api/setup/consent');
+  setup.answer();
+  await until('the answer', () => events().length === 4);
+  assert.deepEqual(events()[3], { state: 'ended', ok: true, message: 'Answered.' });
+  assert.equal((await h.call('POST', '/api/run/start')).ok, true);
+  await finished(h);
+  client.socket.close();
 });
 
 test('quit stops the run, then tells the application', async (t) => {

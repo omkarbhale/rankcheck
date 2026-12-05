@@ -18,10 +18,12 @@ src/engine/        WP7
 src/handoff/       WP8   server side
 src/metrics/       WP9
 src/server/        WP10
+src/app/           WP11  the application: wiring, workbook saving, history.csv, found-rate watch, setup actions
 ui/                WP10  static files (ui/handoff-view.js is WP8's)
 test/fake-google/  WPF
 test/fixtures/     WPF (SERP HTML), WP2 (workbooks)
 src/main.ts        WP11
+test/e2e/          WP11
 packaging/         WP12
 ```
 
@@ -380,7 +382,34 @@ export interface RunEngine {
 }
 ```
 
+## Setup actions (`contracts/setup.ts`)
+
+What the Setup check screen can do, beyond showing the checks. The application implements it and the server serves it.
+
+```ts
+export interface SetupInfo {
+  extension: { folder: string; custom: boolean; version: string | null; inChrome: string | null };
+  profileDir: string;
+}
+export interface SetupResult { ok: boolean; message: string }   // what was done, or why not, for the person
+export interface SetupActions {
+  info(): Promise<SetupInfo>;
+  copyExtension(): Promise<SetupResult>;                 // from the person's own Chrome, which is only read
+  downloadExtension(): Promise<SetupResult>;             // from the Web Store: only after a click
+  useExtensionFolder(folder: string): Promise<SetupResult>;   // copies a chosen unpacked extension
+  resetProfile(): Promise<SetupResult>;                  // sets the worker profile aside
+  // One search in the worker profile. A consent page or captcha calls `waiting` and is shown over `channel`.
+  consent(channel: HandoffChannel, signal: AbortSignal, waiting: () => void): Promise<SetupResult>;
+}
+```
+
+- `folder` is `extension.path`, and `custom` says it is not the default folder. The three ways of filling the folder write to the default folder only, and are refused when `custom` is true.
+- `resetProfile` renames the worker profile to `<profile>.old-<time>` and deletes nothing. It refuses a folder that does not look like a Chrome profile, and the person's own Chrome data.
+- `consent` is refused while a storm or hard-block cooldown holds, and its page load is reported to the policy.
+
 ## Local server API (`contracts/api.ts`)
+
+The `POST /api/setup/*` actions answer 409 while a run is active, the setup check runs or another setup action runs, and a run does not start or resume while one runs.
 
 The server listens on `127.0.0.1` only and answers 403 to a `Host` other than `127.0.0.1:<port>` or `localhost:<port>`. All requests under `/api` and `/runs` carry the header `x-rankcheck-token: <token>`; without it they get 401. The static UI files need no token, because a browser cannot send one when it opens the page. The WebSocket passes the token as `?token=`. Bodies are JSON unless stated otherwise. A 4xx or 5xx response is `{ error }`, except for `PUT /api/config`'s `{ errors }`.
 
@@ -396,12 +425,17 @@ The server listens on `127.0.0.1` only and answers 403 to a `Host` other than `1
 | `GET /api/history` | → `history.csv` as JSON rows |
 | `GET /api/config`, `PUT /api/config` | `DeepPartial<Config>` → `Config` or `{ errors }`; `PUT` also saves config.toml |
 | `GET /api/config/schema` | → `{ settings: SettingInfo[], warnings }`, from which the Settings screen is built |
-| `GET /api/preflight` | → `PreflightCheck[]`; 409 while a run is active |
+| `GET /api/preflight` | → `PreflightCheck[]`; 409 while a run is active or a setup action is running |
+| `GET /api/setup` | → `SetupInfo` plus `{ consentWaiting }` |
+| `POST /api/setup/copy-extension`, `/download-extension`, `/reset-profile` | none → `SetupResult` |
+| `POST /api/setup/extension-folder` | `{ folder }` → `SetupResult` |
+| `POST /api/setup/consent` | none → `SetupResult` at once; progress follows on the WebSocket (topic `setup`), the page on topic `handoff` |
+| `POST /api/setup/consent/cancel` | none → `{ ok, reason? }` |
 | `POST /api/open-folder` | → `{ ok, reason? }`; opens the run folder in Explorer |
 | `POST /api/focus` | → `{ ok, reason? }`; brings the app window forward, reopening it if it was closed (used by a second start) |
 | `POST /api/quit` | → `{ ok }`, then stops the run and exits |
 | `GET /runs/<runId>/screenshots/<file>` | the image |
-| `WS /ws` | server→client `{ topic: 'status', data: EngineStatus }`, `{ topic: 'row', data: RowResult }`, `{ topic: 'log', data: { at, level, text } }`, `{ topic: 'handoff', data: HandoffServerMsg }`; client→server `{ topic: 'handoff', data: HandoffClientMsg }` |
+| `WS /ws` | server→client `{ topic: 'status', data: EngineStatus }`, `{ topic: 'row', data: RowResult }`, `{ topic: 'log', data: { at, level, text } }`, `{ topic: 'handoff', data: HandoffServerMsg }`, `{ topic: 'setup', data: SetupEvent }`; client→server `{ topic: 'handoff', data: HandoffClientMsg }` |
 
 The same bodies and messages as types:
 
@@ -426,11 +460,15 @@ export interface SettingInfo { section: string; key: string; type: 'string' | 'p
   default: unknown; description: string; live: boolean; min?: number; max?: number; values?: string[] }
 export interface ConfigSchemaResponse { settings: SettingInfo[]; warnings: string[] }
 export type PreflightResponse = PreflightCheck[];
+export type SetupResponse = SetupInfo & { consentWaiting: boolean };
+export interface SetupFolderRequest { folder: string }
+export type SetupEvent = { state: 'waiting' } | ({ state: 'ended' } & SetupResult);
 export type WsServerMsg =
   | { topic: 'status'; data: EngineStatus }
   | { topic: 'row'; data: RowResult }
   | { topic: 'log'; data: { at: string; level: Config['log']['level']; text: string } }
-  | { topic: 'handoff'; data: HandoffServerMsg };
+  | { topic: 'handoff'; data: HandoffServerMsg }
+  | { topic: 'setup'; data: SetupEvent };
 export type WsClientMsg = { topic: 'handoff'; data: HandoffClientMsg };
 export interface ErrorResponse { error: string }
 ```

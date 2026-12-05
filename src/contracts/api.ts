@@ -5,6 +5,7 @@ import type { EngineStatus } from './engine.ts';
 import type { HandoffClientMsg, HandoffServerMsg } from './handoff.ts';
 import type { ComputeMetrics } from './metrics.ts';
 import type { InputRow, RowResult } from './rows.ts';
+import type { SetupInfo, SetupResult } from './setup.ts';
 import type { ColumnMap, WorkbookInfo } from './workbook.ts';
 
 /** `GET /api/state` */
@@ -119,12 +120,27 @@ export interface ConfigSchemaResponse {
 /** `GET /api/preflight` */
 export type PreflightResponse = PreflightCheck[];
 
+/** `GET /api/setup` */
+export type SetupResponse = SetupInfo & {
+  /** The consent page is waiting for the person right now. */
+  consentWaiting: boolean;
+};
+
+/** `POST /api/setup/extension-folder` request */
+export interface SetupFolderRequest {
+  folder: string;
+}
+
+/** `WS /ws`, topic 'setup': how the consent step started by `POST /api/setup/consent` is going. */
+export type SetupEvent = { state: 'waiting' } | ({ state: 'ended' } & SetupResult);
+
 /** `WS /ws`, server to client */
 export type WsServerMsg =
   | { topic: 'status'; data: EngineStatus }
   | { topic: 'row'; data: RowResult }
   | { topic: 'log'; data: { at: string; level: Config['log']['level']; text: string } }
-  | { topic: 'handoff'; data: HandoffServerMsg };
+  | { topic: 'handoff'; data: HandoffServerMsg }
+  | { topic: 'setup'; data: SetupEvent };
 
 /** `WS /ws`, client to server */
 export type WsClientMsg = { topic: 'handoff'; data: HandoffClientMsg };

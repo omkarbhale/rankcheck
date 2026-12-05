@@ -625,3 +625,8 @@ dialog::backdrop {
   display: block;
   width: 100%;
 }
+
+/* The Setup check's folder field sits below its buttons. */
+#extension-folder-form {
+  margin-top: 8px;
+}

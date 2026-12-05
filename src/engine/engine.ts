@@ -30,6 +30,7 @@ import type {
   SlotKind,
 } from '../contracts/index.ts';
 import { rowKeyId } from '../contracts/index.ts';
+import { domainOf } from '../serp/match.ts';
 import { Interrupted, localTime, searchRow, skipReason, type RowHost, type RowOutcome } from './row.ts';
 
 export interface EngineDeps {
@@ -703,11 +704,9 @@ export class Engine implements RunEngine, AttentionBroker {
   /** The canary goes through the row procedure but is not a sheet row. */
   async #canary(worker: Worker): Promise<void> {
     const cfg = this.#config();
-    const domain =
-      cfg.canary.domain
-        .trim()
-        .toLowerCase()
-        .replace(/^www\./, '') || commonDomain(this.#rows);
+    // The sheet's domains are in `domainOf` form, so the configured one is put in it too (it may be a whole URL).
+    const configured = cfg.canary.domain.trim();
+    const domain = (domainOf(configured) ?? configured.toLowerCase()) || commonDomain(this.#rows);
     if (!domain || cfg.canary.keyword.trim() === '') {
       this.#canaryDue = false;
       return;

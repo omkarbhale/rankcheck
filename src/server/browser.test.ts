@@ -13,7 +13,7 @@ import { createHandoffBridge } from '../handoff/bridge.ts';
 import { computeMetrics } from '../metrics/index.ts';
 import { workbookIO } from '../workbook/index.ts';
 import { startServer } from './server.ts';
-import { FAKE_BUTTON, FAKE_PREFLIGHT, FakeEngine, sampleWorkbook } from './testing.ts';
+import { FAKE_BUTTON, FAKE_PREFLIGHT, FakeEngine, fakeSetup, sampleWorkbook } from './testing.ts';
 import { openAppWindow } from './window.ts';
 
 async function application(options: { stepMs: number; attentionAt: number | null }) {
@@ -28,6 +28,7 @@ async function application(options: { stepMs: number; attentionAt: number | null
   );
   const bridge = createHandoffBridge();
   const engines: FakeEngine[] = [];
+  const setup = fakeSetup({ bridge });
   let quit = false;
   const server = await startServer({
     config,
@@ -38,12 +39,13 @@ async function application(options: { stepMs: number; attentionAt: number | null
     },
     computeMetrics,
     preflight: async () => FAKE_PREFLIGHT,
+    setup: setup.actions,
     historyDir: dir,
     appVersion: 'test',
     openFolder: async () => {},
     onQuit: () => void (quit = true),
   });
-  return { dir, config, server, engines, quit: () => quit };
+  return { dir, config, server, engines, setup, quit: () => quit };
 }
 
 /** An earlier session of the same run, an hour ago, with a break, a pause and a captcha, for the chart. */
@@ -91,6 +93,20 @@ async function picture(page: Page, name: string, fullPage = false): Promise<void
   await mkdir(folder, { recursive: true });
   await page.screenshot({ path: path.join(folder, `${name}.jpg`) as `${string}.jpg`, quality: 70, fullPage });
 }
+
+/** Where the fake page's button is on a live view's canvas. */
+const onFrame = (page: Page, selector: string) =>
+  page.$eval(
+    selector,
+    (element, button) => {
+      const box = element.getBoundingClientRect();
+      const scale = Math.min(element.clientWidth / 800, element.clientHeight / 500);
+      const left = box.left + element.clientLeft + (element.clientWidth - 800 * scale) / 2;
+      const top = box.top + element.clientTop + (element.clientHeight - 500 * scale) / 2;
+      return { x: left + (button.x + button.width / 2) * scale, y: top + (button.y + button.height / 2) * scale };
+    },
+    FAKE_BUTTON,
+  );
 
 test(
   'every screen works in Chrome against the fake engine',
@@ -157,26 +173,7 @@ test(
     await page.keyboard.press('Escape'); // must not hide a waiting request
     assert.ok(await page.$('dialog#attention[open]'));
     await picture(page, '4-attention');
-    const point = await page.$eval(
-      '#attention-view canvas',
-      (element, button) => {
-        const box = element.getBoundingClientRect();
-        const scale = Math.min(element.clientWidth / 800, element.clientHeight / 500);
-        return {
-          x:
-            box.left +
-            element.clientLeft +
-            (element.clientWidth - 800 * scale) / 2 +
-            (button.x + button.width / 2) * scale,
-          y:
-            box.top +
-            element.clientTop +
-            (element.clientHeight - 500 * scale) / 2 +
-            (button.y + button.height / 2) * scale,
-        };
-      },
-      FAKE_BUTTON,
-    );
+    const point = await onFrame(page, '#attention-view canvas');
     await page.mouse.click(point.x, point.y);
     await page.waitForFunction(() => !document.querySelector('dialog#attention')!.hasAttribute('open'));
     await page.waitForFunction(() => document.title === 'rankcheck');
@@ -251,6 +248,10 @@ test(
     assert.equal(await page.$$eval('#checks li', (items) => items.length), FAKE_PREFLIGHT.length + 1);
     await waitText(page, '#checks', /Rank extension.*Notifications/);
     await picture(page, '8-setup');
+    // The actions wait for the run to be over.
+    await waitText(page, '#extension-info', /no extension in ext yet\. Your Chrome has version 0\.8\.1/);
+    assert.equal(await disabled('#extension-copy'), true);
+    assert.equal(await disabled('#consent-open'), true);
 
     // Resume, stop, quit
     await page.click('nav button[data-screen="run"]');
@@ -275,6 +276,31 @@ test(
     await page.click('#open-folder');
     await page.click('#stop');
     await waitText(page, '#banner', /Stopped/);
+
+    // Setup actions: one that answers at once, a refused folder, and the consent page answered in the live view
+    await page.click('nav button[data-screen="setup"]');
+    await page.waitForSelector('#extension-copy:not([disabled])');
+    await page.click('#extension-copy');
+    await waitText(page, '#setup-result', /did copy/);
+    await page.waitForSelector('#consent-open:not([disabled])');
+    await page.type('#extension-folder', 'C:\\nowhere');
+    await page.click('#extension-use');
+    await waitText(page, '#setup-result', /not an unpacked extension: C:\\nowhere/);
+    await page.waitForSelector('#consent-open:not([disabled])');
+    await page.click('#consent-open');
+    await visible(page, '#consent-view canvas[data-handoff-state="live"]');
+    await page.$eval('#consent-view canvas', (canvas) => canvas.scrollIntoView({ block: 'center' }));
+    await picture(page, '10-consent');
+    const accept = await onFrame(page, '#consent-view canvas');
+    await page.mouse.click(accept.x, accept.y);
+    await waitText(page, '#setup-result', /Answered/);
+    await page.waitForFunction(() => !document.querySelector('#consent-view canvas'));
+    page.once('dialog', (dialog) => void dialog.accept());
+    await page.waitForSelector('#profile-reset:not([disabled])');
+    await page.click('#profile-reset');
+    await waitText(page, '#setup-result', /did reset/);
+    assert.deepEqual(app.setup.calls, ['copy', 'reset']);
+    await page.click('nav button[data-screen="run"]');
     assert.deepEqual(
       app.engines[0]!.calls.filter((call) => call !== 'open'),
       ['start', 'pause', 'resume', 'stop'],
