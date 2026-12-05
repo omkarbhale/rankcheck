@@ -1,6 +1,6 @@
 # rankcheck interfaces
 
-These are the contracts shared by the work packages in [work-packages.md](work-packages.md). WP0 turns them into `src/contracts/*.ts`, as types only with no logic. Every other package imports them from there and builds against fakes of the others. Changing a contract after WP0 means changing this file and `src/contracts` in the same pull request, and telling the packages that consume it.
+These are the contracts shared by the work packages in [work-packages.md](work-packages.md). They live in `src/contracts/*.ts`, all exported from `src/contracts/index.ts`. They are types only, with no logic, except `rowKeyId` and the two error classes. Values that a module implements (`LIVE_KEYS`, `SERP_ANALYSE_SOURCE`, `SERP_DECORATE_SOURCE`) are exported by that module, and the contracts give their types. Every other package imports them from there and builds against fakes of the others. Changing a contract after WP0 means changing this file and `src/contracts` in the same pull request, and telling the packages that consume it.
 
 The code is TypeScript limited to erasable syntax: no `enum`, no `namespace`, no parameter properties. Node 24 runs the sources directly, and esbuild bundles them for release. Times are ISO-8601 strings in UTC unless stated otherwise. Row numbers are the 1-based Excel row numbers.
 
@@ -30,13 +30,33 @@ packaging/         WP12
 `Config` mirrors [config.md](config.md) one-to-one: one interface per TOML section, with the same key names in snake_case and the same types. String enums are union types, for example `type MatchMode = 'host' | 'host-exact' | 'extension-text'`. WP1 owns the schema and the values. Every other package receives a fully resolved `Config`, with defaults filled in and `%VAR%` and empty paths expanded, and never reads the file.
 
 ```ts
+/** Every property optional, recursively. Arrays are replaced whole, never merged element by element. */
+export type DeepPartial<T> = T extends readonly unknown[]
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: DeepPartial<T[K]> }
+    : T;
+
 export interface ConfigStore {
   get(): Config;                                         // current effective config
   update(patch: DeepPartial<Config>, by: 'ui' | 'file'): Config;  // validates; throws ConfigError with per-key messages
   onChange(listener: (next: Config, changedKeys: string[]) => void): () => void;
   save(): Promise<void>;                                 // writes config.toml with comments regenerated from the schema
 }
-export const LIVE_KEYS: readonly string[];               // e.g. 'pacing.min_gap_s' — changeable during a run
+export type LiveKeys = readonly string[];                // type of LIVE_KEYS (src/config): e.g. 'pacing.min_gap_s' — changeable during a run
+```
+
+## Errors (`contracts/errors.ts`)
+
+```ts
+export class ConfigError extends Error {                 // name 'ConfigError'
+  readonly errors: Record<string, string>;               // message per dotted config key, e.g. 'pacing.min_gap_s'
+  constructor(errors: Record<string, string>);
+}
+export class WorkbookLockedError extends Error {         // name 'WorkbookLockedError'
+  readonly path: string;                                 // the workbook that could not be replaced
+  constructor(path: string, options?: ErrorOptions);
+}
 ```
 
 ## Rows and results (`contracts/rows.ts`)
@@ -49,7 +69,8 @@ export type FailureReason =
 export type SkipReason = 'empty-keyword' | 'invalid-url' | 'has-ranking' | 'excluded';
 
 export interface RowKey { sheet: string; row: number; keyword: string; domain: string | null }
-export const rowKeyId: (k: RowKey) => string;            // stable string id: `${sheet}\u0000${row}\u0000${keyword}\u0000${domain}`
+export const rowKeyId = (k: RowKey): string =>           // stable string id; a null domain reads 'null'
+  `${k.sheet}\u0000${k.row}\u0000${k.keyword}\u0000${k.domain}`;
 
 export interface InputRow {
   key: RowKey;
@@ -124,8 +145,8 @@ export interface SerpPageScriptOptions {
   resultSelector: string; startParam: string; nextLinkSelector: string;
 }
 // Page-side: a self-contained function source string evaluated with Runtime.evaluate.
-export const SERP_ANALYSE_SOURCE: string;                // (opts: SerpPageScriptOptions) => SerpAnalysis
-export const SERP_DECORATE_SOURCE: string;               // (d: Decoration) => void : highlight, banner, fallback numbers
+export type SerpAnalyseSource = string;                  // type of SERP_ANALYSE_SOURCE (src/serp): (opts: SerpPageScriptOptions) => SerpAnalysis
+export type SerpDecorateSource = string;                 // type of SERP_DECORATE_SOURCE (src/serp): (d: Decoration) => void : highlight, banner, fallback numbers
 export interface Decoration {
   highlightIndex: number | null;
   banner: string | null;
@@ -350,3 +371,26 @@ All requests carry the header `x-rankcheck-token: <token>`. The WebSocket passes
 | `POST /api/open-folder` | → opens the run folder in Explorer |
 | `GET /runs/<runId>/screenshots/<file>` | the image |
 | `WS /ws` | server→client `{ topic: 'status', data: EngineStatus }`, `{ topic: 'row', data: RowResult }`, `{ topic: 'log', data: { at, level, text } }`, `{ topic: 'handoff', data: HandoffServerMsg }`; client→server `{ topic: 'handoff', data: HandoffClientMsg }` |
+
+The same bodies and messages as types:
+
+```ts
+export type StateResponse = EngineStatus & { run: { runId: string; folder: string; fileName: string; sheet: string } | null };
+export interface ResumeCandidate { runId: string; folder: string; finished: number; total: number; createdAt: string }
+export interface WorkbookUploadResponse { uploadId: string; info: WorkbookInfo; resumeCandidates: ResumeCandidate[] }
+export interface RunRequest { uploadId: string; sheet: string; columns: ColumnMap; mode: 'new' | 'resume' | 'carry-over'; runId?: string }
+export interface RunResponse { runId: string; total: number; estimateMs: number }
+export interface ActionResponse { ok: boolean; reason?: string }
+export interface RowsResponse { total: number; rows: (InputRow & { result: RowResult | null })[] }
+export type MetricsResponse = ReturnType<ComputeMetrics>;
+export type HistoryResponse = Record<string, string>[];
+export type ConfigPatchRequest = DeepPartial<Config>;
+export type ConfigResponse = Config | { errors: Record<string, string> };
+export type PreflightResponse = PreflightCheck[];
+export type WsServerMsg =
+  | { topic: 'status'; data: EngineStatus }
+  | { topic: 'row'; data: RowResult }
+  | { topic: 'log'; data: { at: string; level: Config['log']['level']; text: string } }
+  | { topic: 'handoff'; data: HandoffServerMsg };
+export type WsClientMsg = { topic: 'handoff'; data: HandoffClientMsg };
+```

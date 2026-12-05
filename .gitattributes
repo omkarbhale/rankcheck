@@ -1,0 +1,7 @@
+# LF in the working tree on every platform, so Windows checkouts match Linux ones.
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.xlsx binary
+*.jpg binary
+*.png binary

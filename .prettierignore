@@ -1,0 +1,7 @@
+# Markdown is hand-formatted; the design documents are not reflowed by tools.
+*.md
+package-lock.json
+dist/
+test/fixtures/
+# Local tool settings, not part of the project.
+.claude/
