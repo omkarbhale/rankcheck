@@ -1,0 +1,30 @@
+{
+  "name": "rankcheck",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Checks where a website ranks on Google for a list of keywords from an Excel sheet.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
+    "format": "prettier --write .",
+    "build": "node -e \"console.log('build: placeholder until WP12')\"",
+    "dev": "node src/main.ts"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "puppeteer-core": "^26.0.0",
+    "smol-toml": "^1.9.1",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/ws": "^8.18.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.2",
+    "typescript": "~6.0.2"
+  }
+}
