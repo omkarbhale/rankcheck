@@ -1,0 +1,61 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call: # release.yml runs the same checks and publishes the zip built here
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The browser tests use the Chrome that comes with the runner.
+      - name: Find Chrome
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            chrome='C:\Program Files\Google\Chrome\Application\chrome.exe'
+          else
+            chrome="$(command -v google-chrome)"
+          fi
+          test -f "$chrome"
+          echo "RANKCHECK_TEST_CHROME=$chrome" >> "$GITHUB_ENV"
+      - run: npm run typecheck
+      - run: npm test
+
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Smoke test the zip
+        shell: pwsh
+        run: ./packaging/smoke.ps1 (Get-Item dist/rankcheck-*-win-x64.zip).FullName
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rankcheck-win-x64
+          path: dist/rankcheck-*-win-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
