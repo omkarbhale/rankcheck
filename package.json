@@ -11,7 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test --test-concurrency=2 \"src/**/*.test.ts\" \"test/**/*.test.ts\"",
     "format": "prettier --write .",
-    "build": "node -e \"console.log('build: placeholder until WP12')\"",
+    "build": "node packaging/build.mjs",
     "dev": "node src/main.ts"
   },
   "dependencies": {
