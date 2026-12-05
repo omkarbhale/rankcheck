@@ -437,6 +437,7 @@ export class Engine implements RunEngine, AttentionBroker {
     const { browser, config, policy } = this.#deps;
     const cfg = config.get();
     policy.reconfigure(cfg);
+    policy.startSession();
     let launched: LaunchResult;
     try {
       launched = await this.#launch(cfg);

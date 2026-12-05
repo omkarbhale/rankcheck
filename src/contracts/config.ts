@@ -163,9 +163,15 @@ export type DeepPartial<T> = T extends readonly unknown[]
     ? { [K in keyof T]?: DeepPartial<T[K]> }
     : T;
 
+export interface ConfigUpdateOptions {
+  /** A run is active, so only live keys may change. */
+  runActive?: boolean;
+}
+
 export interface ConfigStore {
   get(): Config; // current effective config
-  update(patch: DeepPartial<Config>, by: 'ui' | 'file'): Config; // validates; throws ConfigError with per-key messages
+  // validates; throws ConfigError with per-key messages. A key's value is replaced whole.
+  update(patch: DeepPartial<Config>, by: 'ui' | 'file', options?: ConfigUpdateOptions): Config;
   onChange(listener: (next: Config, changedKeys: string[]) => void): () => void;
   save(): Promise<void>; // writes config.toml with comments regenerated from the schema
 }

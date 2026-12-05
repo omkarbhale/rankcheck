@@ -37,9 +37,11 @@ export type DeepPartial<T> = T extends readonly unknown[]
     ? { [K in keyof T]?: DeepPartial<T[K]> }
     : T;
 
+export interface ConfigUpdateOptions { runActive?: boolean }  // a run is active, so only live keys may change
 export interface ConfigStore {
   get(): Config;                                         // current effective config
-  update(patch: DeepPartial<Config>, by: 'ui' | 'file'): Config;  // validates; throws ConfigError with per-key messages
+  // validates; throws ConfigError with per-key messages. A key's value is replaced whole (google.extra_params too).
+  update(patch: DeepPartial<Config>, by: 'ui' | 'file', options?: ConfigUpdateOptions): Config;
   onChange(listener: (next: Config, changedKeys: string[]) => void): () => void;
   save(): Promise<void>;                                 // writes config.toml with comments regenerated from the schema
 }
@@ -227,9 +229,12 @@ export interface Policy {
   state(): PolicyState;
   canResume(nowMs: number): { ok: true } | { ok: false; untilMs: number; reason: string };
   reconfigure(cfg: Config): void;                        // live keys
+  startSession(): void;                                  // a new run session: resets per-session counts and drops an expired stop
 }
 export type PolicyDecision = { action: 'continue' } | { action: 'pause-all'; reason: string } | { action: 'stop-run'; reason: 'storm' | 'hard-block' | 'canary'; resumeNotBeforeMs: number };
 ```
+
+One policy lives as long as the application. `reconfigure` is called for live setting changes as well as before a session, so it resets nothing. The engine calls `startSession` once when a session starts: that resets the `max_searches_per_session` count and drops a stop whose `resumeNotBeforeMs` has passed. Gaps, breaks, cooldown, backoff, the captcha history and the canary misses carry over, so stopping and starting again skips no rule.
 
 ## Hand-off (`contracts/handoff.ts`)
 
