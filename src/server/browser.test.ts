@@ -308,7 +308,12 @@ test(
       await window.close();
       await app.server.close();
     });
-    const appPage = async () => (await launched.at(-1)!.pages()).find((p) => p.url().startsWith('http://127.0.0.1'))!;
+    const appPage = async () => {
+      const pages = await launched.at(-1)!.pages();
+      const found = pages.find((p) => p.url().startsWith('http://127.0.0.1'));
+      assert.ok(found, `no app page among ${JSON.stringify(pages.map((p) => p.url()))}`);
+      return found;
+    };
     const page = await appPage();
     await waitText(page, '#banner', /Load a workbook to begin/);
     assert.equal(await page.evaluate(() => Notification.permission), 'granted');

@@ -56,6 +56,11 @@ export async function openAppWindow(options: AppWindowOptions): Promise<AppWindo
     launched.once('disconnected', () => {
       if (browser === launched) browser = null;
     });
+    // Chrome on Windows can answer before the --app page is there. Without waiting, there would be nothing to bring
+    // forward yet, and a focus() at that moment would start over. A page that never comes is left to the next focus().
+    await launched
+      .waitForTarget((target) => target.type() === 'page' && target.url().startsWith(origin), { timeout: 15_000 })
+      .catch(() => {});
     // The port differs on every start, so the browser would ask again every time. Not worth failing over.
     if (options.notifications) {
       await launched
@@ -68,7 +73,8 @@ export async function openAppWindow(options: AppWindowOptions): Promise<AppWindo
   };
 
   const appPage = async (of: Browser): Promise<Page | undefined> =>
-    (await of.pages()).find((page) => page.url().startsWith(origin));
+    // A Chrome that is just going away has no pages.
+    (await of.pages().catch((): Page[] => [])).find((page) => page.url().startsWith(origin));
 
   const bringForward = async (): Promise<void> => {
     if (!browser) {
