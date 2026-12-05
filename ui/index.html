@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>rankcheck</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <h1>rankcheck</h1>
+      <nav aria-label="Screens">
+        <button type="button" data-screen="run" aria-current="page">Run</button>
+        <button type="button" data-screen="metrics">Metrics</button>
+        <button type="button" data-screen="settings">Settings</button>
+        <button type="button" data-screen="setup">
+          Setup check <span id="setup-badge" class="badge" hidden></span>
+        </button>
+      </nav>
+      <p id="banner" class="banner" data-tone="idle">Connecting…</p>
+      <p id="announce" class="visually-hidden" role="status"></p>
+      <button type="button" id="quit">Quit</button>
+    </header>
+
+    <p id="toast" class="toast" role="alert" hidden></p>
+
+    <main>
+      <section id="screen-run" aria-labelledby="run-heading">
+        <h2 id="run-heading" class="visually-hidden">Run</h2>
+
+        <div id="load" class="panel">
+          <label id="drop" class="drop" for="file">
+            <strong>Drop the keyword workbook here</strong>
+            <span>or choose an .xlsx file. The original is never changed.</span>
+          </label>
+          <input id="file" type="file" accept=".xlsx,.xlsm" />
+          <button type="button" id="load-cancel" hidden>Back to the open run</button>
+        </div>
+
+        <form id="confirm" class="panel" hidden>
+          <h3 id="confirm-name"></h3>
+          <ul id="warnings" class="warnings"></ul>
+          <div class="fields">
+            <label
+              >Sheet
+              <select id="sheet"></select
+            ></label>
+            <label>Header row <input id="header-row" type="number" min="1" required /></label>
+            <label>Keyword column <input id="col-keyword" class="letter" maxlength="3" required /></label>
+            <label>URL column <input id="col-url" class="letter" maxlength="3" required /></label>
+            <label>Ranking column <input id="col-ranking" class="letter" maxlength="3" placeholder="new" /></label>
+          </div>
+          <p id="preview-error" class="error" role="alert"></p>
+          <div class="scroll">
+            <table id="preview">
+              <caption>
+                First rows
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  <th scope="col" id="head-keyword">Keyword</th>
+                  <th scope="col" id="head-url">URL</th>
+                  <th scope="col" id="head-ranking">Ranking</th>
+                  <th scope="col">Domain</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <dl id="summary" class="figures"></dl>
+          <fieldset id="modes">
+            <legend>Earlier runs</legend>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="primary" id="create">Open run</button>
+            <button type="button" id="confirm-cancel">Choose another file</button>
+          </div>
+        </form>
+
+        <div id="run" hidden>
+          <div class="toolbar">
+            <p id="run-title" class="run-title"></p>
+            <div class="actions">
+              <button type="button" id="start" class="primary">Start</button>
+              <button type="button" id="pause">Pause</button>
+              <button type="button" id="resume" class="primary">Resume</button>
+              <button type="button" id="stop">Stop</button>
+              <button type="button" id="retry">Retry failed rows</button>
+              <button type="button" id="open-folder">Open folder</button>
+              <button type="button" id="new-sheet">Load another sheet</button>
+            </div>
+          </div>
+          <progress id="progress" max="1" value="0" aria-label="Rows finished"></progress>
+          <p id="counts" class="counts"></p>
+          <div class="toolbar">
+            <label>
+              Show
+              <select id="filter">
+                <option value="">all rows</option>
+                <option value="pending">pending</option>
+                <option value="in-progress">in progress</option>
+                <option value="FOUND">found</option>
+                <option value="NOT_IN_TOP_20">not in top 20</option>
+                <option value="FAILED">failed</option>
+                <option value="SKIPPED">skipped</option>
+              </select>
+            </label>
+            <label><input type="checkbox" id="follow" checked /> Follow the current row</label>
+          </div>
+          <div id="grid" class="grid" tabindex="0" role="region" aria-label="Rows">
+            <table id="rows">
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  <th scope="col">Keyword</th>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Page</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Checked</th>
+                  <th scope="col">Proof</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <h3>Log</h3>
+          <ol id="log" class="log" tabindex="0" aria-label="Log"></ol>
+        </div>
+      </section>
+
+      <section id="screen-metrics" aria-labelledby="metrics-heading" hidden>
+        <h2 id="metrics-heading">Metrics</h2>
+        <p id="metrics-empty">Open a run to see its metrics. The table below lists earlier sessions.</p>
+        <div id="metrics-run" hidden>
+          <ul id="tiles" class="tiles"></ul>
+          <h3>Page loads per minute</h3>
+          <ul class="legend">
+            <li><span class="key key-loads"></span>Page loads</li>
+            <li><span class="key key-captcha">▲</span>Captcha</li>
+            <li><span class="key key-break"></span>Break</li>
+            <li><span class="key key-cooldown"></span>Cooldown</li>
+            <li><span class="key key-paused"></span>Paused</li>
+          </ul>
+          <div id="chart" class="chart scroll" tabindex="0" role="region" aria-label="Page loads per minute"></div>
+          <p id="chart-tip" class="chart-tip" aria-live="polite">Point at the chart to read a minute.</p>
+          <details>
+            <summary>The chart as a table</summary>
+            <div class="scroll short">
+              <table id="minutes">
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Page loads</th>
+                    <th scope="col">Captchas</th>
+                    <th scope="col">State</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </details>
+          <h3>Agreement and health</h3>
+          <dl id="health" class="figures"></dl>
+        </div>
+        <h3>History</h3>
+        <div class="scroll"><table id="history"></table></div>
+      </section>
+
+      <section id="screen-settings" aria-labelledby="settings-heading" hidden>
+        <h2 id="settings-heading">Settings</h2>
+        <p id="settings-note"></p>
+        <ul id="settings-warnings" class="warnings"></ul>
+        <form id="settings" novalidate></form>
+        <div class="actions sticky">
+          <button type="submit" form="settings" class="primary">Save</button>
+          <button type="button" id="settings-revert">Revert</button>
+          <span id="settings-status" role="status"></span>
+        </div>
+      </section>
+
+      <section id="screen-setup" aria-labelledby="setup-heading" hidden>
+        <h2 id="setup-heading">Setup check</h2>
+        <p id="setup-status" role="status"></p>
+        <ul id="checks" class="checks"></ul>
+        <div class="actions">
+          <button type="button" id="setup-run" class="primary">Check again</button>
+          <button type="button" id="setup-notify">Allow notifications</button>
+          <button type="button" id="setup-anyway" hidden>Start anyway</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="attention" aria-labelledby="attention-title">
+      <div class="dialog-head">
+        <h2 id="attention-title">Your help is needed</h2>
+        <p>Waiting <span id="attention-time">0:00</span></p>
+      </div>
+      <p id="attention-text"></p>
+      <p class="hint">Click the picture to use your mouse and keyboard on that page. Ctrl+M leaves it.</p>
+      <div id="attention-view" class="live"></div>
+      <div class="actions">
+        <button type="button" id="attention-reload">Reload captcha</button>
+        <button type="button" id="attention-visible">Open in a visible window</button>
+        <button type="button" id="attention-stop">Stop run</button>
+        <button type="button" id="attention-resume" class="primary" hidden>Resume</button>
+        <button type="button" id="attention-close" hidden>Close</button>
+      </div>
+    </dialog>
+
+    <dialog id="viewer" aria-labelledby="viewer-title">
+      <div class="dialog-head">
+        <h2 id="viewer-title">Screenshot</h2>
+        <div class="actions">
+          <span id="viewer-pages" class="actions"></span>
+          <button type="button" id="viewer-close">Close</button>
+        </div>
+      </div>
+      <div class="shot" tabindex="0" role="region" aria-label="Screenshot, scrollable">
+        <img id="viewer-image" alt="" />
+      </div>
+    </dialog>
+
+    <p id="stopped" class="stopped" hidden>rankcheck has stopped. You can close this window.</p>
+  </body>
+</html>

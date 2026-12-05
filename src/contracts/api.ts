@@ -18,6 +18,9 @@ export interface ResumeCandidate {
   finished: number;
   total: number;
   createdAt: string;
+  sheet: string;
+  /** True: the same workbook bytes, so 'resume'. False: an edited workbook of the same name, so 'carry-over'. */
+  sameInput: boolean;
 }
 
 /** `POST /api/workbook` */
@@ -25,6 +28,23 @@ export interface WorkbookUploadResponse {
   uploadId: string;
   info: WorkbookInfo;
   resumeCandidates: ResumeCandidate[];
+}
+
+/** `POST /api/preview` request */
+export interface PreviewRequest {
+  uploadId: string;
+  sheet: string;
+  columns: ColumnMap;
+}
+
+/** `POST /api/preview` response: what a run with this mapping would work on. */
+export interface PreviewResponse {
+  headers: { keyword: string; url: string; ranking: string };
+  rows: InputRow[]; // the first few
+  total: number;
+  toSearch: number; // total minus the rows that would be SKIPPED
+  domains: { domain: string; rows: number }[]; // most common first
+  estimateMs: number;
 }
 
 /** `POST /api/run` request */
@@ -67,6 +87,35 @@ export type ConfigPatchRequest = DeepPartial<Config>;
 /** `GET /api/config`, `PUT /api/config` */
 export type ConfigResponse = Config | { errors: Record<string, string> };
 
+/** One setting, as `GET /api/config/schema` describes it. */
+export interface SettingInfo {
+  section: string;
+  key: string;
+  type:
+    | 'string'
+    | 'path'
+    | 'boolean'
+    | 'integer'
+    | 'number'
+    | 'enum'
+    | 'enum-list'
+    | 'string-list'
+    | 'path-list'
+    | 'string-table';
+  default: unknown;
+  description: string;
+  live: boolean;
+  min?: number;
+  max?: number;
+  values?: string[];
+}
+
+/** `GET /api/config/schema` */
+export interface ConfigSchemaResponse {
+  settings: SettingInfo[]; // in file order
+  warnings: string[]; // e.g. unknown keys in config.toml
+}
+
 /** `GET /api/preflight` */
 export type PreflightResponse = PreflightCheck[];
 
@@ -79,3 +128,8 @@ export type WsServerMsg =
 
 /** `WS /ws`, client to server */
 export type WsClientMsg = { topic: 'handoff'; data: HandoffClientMsg };
+
+/** Body of every 4xx and 5xx response except `PUT /api/config`'s `{ errors }`. */
+export interface ErrorResponse {
+  error: string;
+}
