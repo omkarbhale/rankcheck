@@ -1,0 +1,7 @@
+{"at":"2026-12-05T09:00:00.000Z","t":"session-started","sessionId":"s-2026-12-05T09:00:00.000Z","config":"<config>","chromeVersion":"158.0.0.0","extension":{"loaded":true,"id":"x","version":"0.8.1"}}
+{"at":"2026-12-05T09:00:00.000Z","t":"run-state","state":"running","by":"user"}
+{"at":"2026-12-05T09:00:00.000Z","t":"row-started","rowId":"Sheet1\u00002\u0000red shoes\u0000example.com","attempt":1}
+{"at":"2026-12-05T09:00:00.000Z","t":"page-loaded","rowId":"Sheet1\u00002\u0000red shoes\u0000example.com","page":1,"kind":"results","loadMs":100,"numberedCount":3,"extensionActive":true,"slot":"page1"}
+{"at":"2026-12-05T09:00:00.000Z","t":"row-finished","result":{"key":{"sheet":"Sheet1","row":2,"keyword":"red shoes","domain":"example.com"},"rank":2,"rankSource":"extension","match":{"page":1,"positionOnPage":2,"builtinRank":2,"extensionRank":2,"extensionHighlightRank":2,"shownUrl":"https://example.com › page","title":"Title example.com"},"checkedAt":"2026-12-05T09:00:00.000Z","status":"FOUND","pages":[{"page":1,"serpUrl":"https://www.google.com/search?q=red+shoes&hl=en","loadedAt":"2026-12-05T09:00:00.000Z","loadMs":100,"kind":"results","numberedCount":3,"extensionActive":true,"screenshot":"screenshots/0002-p1-red-shoes.jpg","notes":[]}],"notes":[],"attempt":1}}
+{"at":"2026-12-05T09:00:00.000Z","t":"run-state","state":"finished","by":"user"}
+{"at":"2026-12-05T09:00:00.000Z","t":"session-ended"}
