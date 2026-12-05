@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parse } from 'smol-toml';
 import type { Config } from '../contracts/index.ts';
 import { ConfigError } from '../contracts/index.ts';
+import { parseActiveHours } from '../policy/hours.ts';
 import { defaultConfig, type Field, FIELDS, ORDERED_PAIRS, SCHEMA } from './schema.ts';
 
 /** What path expansion depends on. Tests pass their own to act as Windows or Linux. */
@@ -71,16 +72,19 @@ const rangeMessage = ({ min, max }: Field): string =>
   max === undefined ? `must be at least ${min}` : `must be between ${min} and ${max}`;
 
 const hostname = /^(?=.{1,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/i;
-const activeHours = /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/;
 
 const stringProblem = (value: string, format: Field['format']): string | undefined => {
   if (format === 'non-empty' && value.trim() === '') return 'must not be empty';
   if (format === 'hostname' && !hostname.test(value)) {
     return 'must be a host name such as "www.google.co.in", without https:// or a path';
   }
-  if (format === 'active-hours' && value !== '') {
-    const [from, to] = value.split('-');
-    if (!activeHours.test(value) || from === to) return 'must be "" or a time window such as "08:30-18:30"';
+  if (format === 'active-hours') {
+    // The policy's own parser, so that what loads here is exactly what it can run with.
+    try {
+      parseActiveHours(value);
+    } catch (error) {
+      return (error as ConfigError).errors['pacing.active_hours'];
+    }
   }
   return undefined;
 };

@@ -264,15 +264,15 @@ test('special formats, non-finite numbers, duplicates, empty items and non-table
     'extension.extra_paths': 'must be a list of non-empty paths',
     'serp.result_selector': 'must not be empty',
     'pacing.max_gap_s': 'must be a number',
-    'pacing.active_hours': 'must be "" or a time window such as "08:30-18:30"',
+    'pacing.active_hours': 'expected a time window such as "08:30-18:30", or ""',
     'captcha.cooldown_max_s': 'must be a number',
   });
 });
 
 test('active hours', () => {
   const check = (value: string) => parseConfig(`[pacing]\nactive_hours = "${value}"`, linux);
-  for (const value of ['', '08:30-18:30', '22:00-06:00']) check(value);
-  for (const value of ['08:30', '24:00-06:00', '08:60-09:00', '09:00-09:00', '9:00-10:00']) {
+  for (const value of ['', '08:30-18:30', '22:00-06:00', '9:00-10:00', '08:00-24:00']) check(value);
+  for (const value of ['08:30', '24:00-06:00', '08:60-09:00', '09:00-09:00', '8-18']) {
     assert.throws(() => check(value), ConfigError, value);
   }
 });
