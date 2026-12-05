@@ -308,11 +308,12 @@ test(
       await window.close();
       await app.server.close();
     });
+    // By the target's address, as window.ts does.
     const appPage = async () => {
-      const pages = await launched.at(-1)!.pages();
-      const found = pages.find((p) => p.url().startsWith('http://127.0.0.1'));
-      assert.ok(found, `no app page among ${JSON.stringify(pages.map((p) => p.url()))}`);
-      return found;
+      const targets = launched.at(-1)!.targets();
+      const found = targets.find((t) => t.type() === 'page' && t.url().startsWith('http://127.0.0.1'));
+      assert.ok(found, `no app page among ${JSON.stringify(targets.map((t) => [t.type(), t.url()]))}`);
+      return (await found.page())!;
     };
     const page = await appPage();
     await waitText(page, '#banner', /Load a workbook to begin/);

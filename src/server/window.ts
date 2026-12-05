@@ -72,9 +72,12 @@ export async function openAppWindow(options: AppWindowOptions): Promise<AppWindo
     return launched;
   };
 
-  const appPage = async (of: Browser): Promise<Page | undefined> =>
-    // A Chrome that is just going away has no pages.
-    (await of.pages().catch((): Page[] => [])).find((page) => page.url().startsWith(origin));
+  // Found by the target's address: on Windows a Page can still say "" when its target already has the address.
+  const appPage = async (of: Browser): Promise<Page | null> => {
+    const target = of.targets().find((t) => t.type() === 'page' && t.url().startsWith(origin));
+    // A Chrome that is just going away has no page to give.
+    return (await target?.page().catch(() => null)) ?? null;
+  };
 
   const bringForward = async (): Promise<void> => {
     if (!browser) {
