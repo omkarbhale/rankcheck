@@ -343,6 +343,8 @@ export function setupRun(app) {
     }
   };
   setInterval(refreshEta, ETA_EVERY_MS);
+  // Coming back, perhaps from changing the pacing.
+  app.on('screen', (screen) => screen === 'run' && void refreshEta());
 
   // ---- Row table ----
 
@@ -559,14 +561,19 @@ export function setupRun(app) {
 
   const log = $('log');
   app.on('connected', () => log.replaceChildren()); // the server sends its recent lines again
+  // Whether the newest line is followed. Lines also arrive while the screen is hidden, where nothing can scroll.
+  let logAtEnd = true;
+  log.addEventListener('scroll', () => (logAtEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 8));
+  app.on('screen', (screen) => {
+    if (screen === 'run' && logAtEnd) log.scrollTop = log.scrollHeight;
+  });
   app.on('log', ({ at, level, text }) => {
-    const atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 8;
     const li = document.createElement('li');
     li.className = level;
     li.textContent = `${clockTime(Date.parse(at), true)} ${level === 'warn' ? 'warning: ' : ''}${text}`;
     log.append(li);
     while (log.children.length > LOG_LINES) log.firstChild.remove();
-    if (atEnd) log.scrollTop = log.scrollHeight;
+    if (logAtEnd) log.scrollTop = log.scrollHeight;
   });
 
   // ---- Updates ----

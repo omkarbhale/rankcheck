@@ -183,7 +183,6 @@ test(
 
     await waitText(page, '#counts', /(1[6-9]|[2-9]\d) \/ 800/);
     await waitText(page, '#log', /row 2 "running shoes 1" found at 1 \(page 1\)/);
-    await picture(page, '3-run');
 
     // Filter and screenshot viewer
     await page.select('#filter', 'FOUND');
@@ -257,6 +256,16 @@ test(
     await page.click('nav button[data-screen="run"]');
     await page.click('#resume');
     await waitText(page, '#banner', /Running/);
+    // Coming back to the Run screen brings the estimate up to date.
+    await page.click('nav button[data-screen="metrics"]');
+    await page.click('nav button[data-screen="run"]');
+    await waitText(page, '#counts', /about .+ left/);
+    // The log still shows its newest line, though lines arrived while it was hidden.
+    await page.waitForFunction(() => {
+      const log = document.querySelector('#log')!;
+      return log.scrollHeight - log.scrollTop - log.clientHeight < 8;
+    });
+    await picture(page, '3-run');
     await page.click('#open-folder');
     await page.click('#stop');
     await waitText(page, '#banner', /Stopped/);
