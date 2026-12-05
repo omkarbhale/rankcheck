@@ -34,7 +34,10 @@ export function setupSetup(app) {
           id: 'notifications',
           ok: false,
           detail: permission === 'denied' ? 'blocked' : 'not allowed yet',
-          fix: 'Press “Allow notifications”, or allow them for this window, so that a captcha can call you.',
+          fix:
+            permission === 'denied'
+              ? "Allow notifications for this window in Chrome's site settings, so that a captcha can call you."
+              : 'Press “Allow notifications”, so that a captcha can call you.',
         };
   };
 
@@ -56,7 +59,11 @@ export function setupSetup(app) {
     const failures = all.filter((check) => !check.ok).length;
     $('setup-badge').hidden = failures === 0;
     $('setup-badge').textContent = `${failures} problem${failures === 1 ? '' : 's'}`;
-    if (!running && checks) $('setup-status').textContent = failures ? `${failures} to fix.` : 'Everything is ready.';
+    if (!running && checks) {
+      const verdict = failures ? `${failures} to fix.` : 'Everything is ready.';
+      const note = app.active ? ' Stop the run to check again.' : '';
+      $('setup-status').textContent = verdict + note;
+    }
     $('setup-notify').hidden = globalThis.Notification?.permission !== 'default';
   };
 
@@ -109,5 +116,6 @@ export function setupSetup(app) {
   app.on('status', () => {
     $('setup-run').disabled = running || app.active;
     if (app.active) $('setup-anyway').hidden = true;
+    if (app.screen === 'setup') render();
   });
 }

@@ -170,7 +170,7 @@ export function setupRun(app) {
       const when = new Date(run.createdAt).toLocaleString();
       const progress = `${run.finished} of ${run.total} rows finished, sheet ${run.sheet}, started ${when}`;
       const text = run.sameInput
-        ? `Resume ${run.runId} (${progress})`
+        ? `Resume ${run.runId} (${progress}); it keeps that run’s sheet and columns`
         : `Carry over unchanged rows from ${run.runId}, made from an earlier version of this workbook (${progress})`;
       const label = choice(run.sameInput ? 'resume' : 'carry-over', text, run.runId);
       if (run.sameInput) {
@@ -352,6 +352,7 @@ export function setupRun(app) {
   let current = new Map(); // rowKeyId -> { page, step }
   let followed = null;
   let drawing = false;
+  let arriving = null; // results that come while the rows are being fetched
 
   const grid = $('grid');
   const table = $('rows');
@@ -367,6 +368,7 @@ export function setupRun(app) {
   async function loadRows() {
     const runId = app.run?.runId;
     const loaded = [];
+    arriving = [];
     if (runId) {
       for (;;) {
         const page = await app.api.get(`/api/rows?offset=${loaded.length}&limit=${FETCH_ROWS}`);
@@ -377,6 +379,8 @@ export function setupRun(app) {
     if (app.run?.runId !== runId) return;
     rows = loaded;
     byId = new Map(rows.map((row) => [rowKeyId(row.key), row]));
+    for (const result of arriving ?? []) setResult(result);
+    arriving = null;
     followed = null;
     const domains = new Map();
     for (const { key } of rows) if (key.domain) domains.set(key.domain, (domains.get(key.domain) ?? 0) + 1);
@@ -389,6 +393,11 @@ export function setupRun(app) {
     applyFilter();
     draw();
   }
+
+  const setResult = (result) => {
+    const row = byId.get(rowKeyId(result.key));
+    if (row) row.result = result;
+  };
 
   const checkedTime = (checkedAt) => (checkedAt ? clockTime(Date.parse(checkedAt), true) : '');
 
@@ -433,15 +442,33 @@ export function setupRun(app) {
     return tr;
   };
 
-  const spacer = (height) => {
+  /** The row's element, made again only when something it shows has changed. */
+  const element = (row, index) => {
+    const live = current.get(rowKeyId(row.key));
+    const key = JSON.stringify([index, live, app.config?.output.not_found_value, row.result]);
+    if (row.drawn?.key !== key) row.drawn = { key, tr: renderRow(row, index) };
+    return row.drawn.tr;
+  };
+
+  const spacer = () => {
     const tr = document.createElement('tr');
     tr.className = 'spacer';
     tr.setAttribute('aria-hidden', 'true');
     const td = document.createElement('td');
     td.colSpan = 7;
-    td.style.height = `${height}px`;
     tr.append(td);
     return tr;
+  };
+  const above = spacer();
+  const below = spacer();
+
+  /** Moves only what differs, so that a click or the focus on an unchanged row survives an update. */
+  const patch = (nodes) => {
+    const wanted = new Set(nodes);
+    for (const node of [...body.children]) if (!wanted.has(node)) node.remove();
+    nodes.forEach((node, i) => {
+      if (body.children[i] !== node) body.insertBefore(node, body.children[i] ?? null);
+    });
   };
 
   /** Only the rows in view (and a few around them) are in the document. */
@@ -452,12 +479,13 @@ export function setupRun(app) {
     const last = Math.min(shown.length, first + count);
     const focused = body.contains(document.activeElement) ? document.activeElement.dataset.row : null;
     table.setAttribute('aria-rowcount', String(shown.length + 1));
-    body.replaceChildren(
-      spacer(first * ROW_HEIGHT),
-      ...shown.slice(first, last).map((row, i) => renderRow(row, first + i)),
-      spacer((shown.length - last) * ROW_HEIGHT),
-    );
-    if (focused) body.querySelector(`button[data-row="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    above.firstChild.style.height = `${first * ROW_HEIGHT}px`;
+    below.firstChild.style.height = `${(shown.length - last) * ROW_HEIGHT}px`;
+    patch([above, ...shown.slice(first, last).map((row, i) => element(row, first + i)), below]);
+    // A focused row that was made again keeps the focus.
+    if (focused && !body.contains(document.activeElement)) {
+      body.querySelector(`button[data-row="${CSS.escape(focused)}"]`)?.focus({ preventScroll: true });
+    }
   }
 
   const redraw = () => {
@@ -560,9 +588,8 @@ export function setupRun(app) {
   });
 
   app.on('row', (result) => {
-    const row = byId.get(rowKeyId(result.key));
-    if (!row) return;
-    row.result = result;
+    arriving?.push(result);
+    setResult(result);
     current.delete(rowKeyId(result.key));
     applyFilter();
     redraw();

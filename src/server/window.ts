@@ -15,6 +15,8 @@ export interface AppWindowOptions {
   notifications?: boolean;
   /** Further switches, e.g. `--headless=new` in tests. */
   extraArgs?: string[];
+  /** Replaced by tests, to get at the browser. */
+  launch?: typeof puppeteer.launch;
 }
 
 export interface AppWindow {
@@ -43,7 +45,7 @@ export async function openAppWindow(options: AppWindowOptions): Promise<AppWindo
   let queue: Promise<unknown> = Promise.resolve();
 
   const open = async (): Promise<Browser> => {
-    const launched = await puppeteer.launch({
+    const launched = await (options.launch ?? ((o) => puppeteer.launch(o)))({
       executablePath: options.chromePath,
       pipe: true,
       defaultViewport: null,

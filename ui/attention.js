@@ -10,7 +10,8 @@ const ALERT_TITLE = '⚠ Your help is needed';
 const TEXT = {
   captcha: 'Solve the check below; rankcheck continues by itself.',
   consent: 'Accept or reject on the Google page below; rankcheck continues by itself.',
-  'unexpected-page': 'Google shows an unexpected page below. Get it back to the results; rankcheck continues by itself.',
+  'unexpected-page':
+    'Google shows an unexpected page below. Get it back to the results; rankcheck continues by itself.',
 };
 
 export function setupAttention(app) {
@@ -162,7 +163,7 @@ export function setupAttention(app) {
     if (attention) {
       // A new request, not the one already on screen.
       if (!dialog.open || since !== attention.sinceMs) open(attention.reason, attention.sinceMs);
-    } else if (dialog.open && (!timedOut || phase !== 'paused')) {
+    } else if (dialog.open && !(timedOut && (phase === 'paused' || phase === 'pausing'))) {
       close();
     }
   });

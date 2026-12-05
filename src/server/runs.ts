@@ -131,6 +131,11 @@ export class Runs {
     return this.#run;
   }
 
+  /** Another run is being opened, so the current one must not start. */
+  get opening(): boolean {
+    return this.#creating;
+  }
+
   /** A run holds the search browser, so only live settings may change and no preflight may run. */
   get active(): boolean {
     return this.#run !== null && ACTIVE.has(this.#run.engine.status().phase);
@@ -144,7 +149,7 @@ export class Runs {
     const run = this.#run;
     return {
       ...status,
-      run: run && { runId: run.runId, folder: run.folder, fileName: run.fileName, sheet: run.sheet },
+      run: run && { runId: run.runId, folder: run.runFolder, fileName: run.fileName, sheet: run.sheet },
     };
   }
 
@@ -199,11 +204,11 @@ export class Runs {
       const upload = this.#upload(request.uploadId, request.sheet);
       const run = request.mode === 'resume' ? await this.#resumed(upload, request) : await this.#fresh(upload, request);
       const engine = await this.#options.createEngine({
-        runFolder: run.folder,
+        runFolder: run.runFolder,
         journal: run.journal,
         channel: run.channel,
       });
-      await engine.open(run.folder, run.rows, new Map(run.results));
+      await engine.open(run.runFolder, run.rows, new Map(run.results));
       const open: OpenRun = { ...run, engine };
       this.#run = open;
       this.#options.opened(open);
@@ -275,7 +280,8 @@ export class Runs {
       await journal.append({ at: createdAt, t: 'row-finished', result });
     }
     const { fileName } = upload;
-    return { runId, folder, fileName, sheet, columns, rows, results, journal, channel: this.#options.channel };
+    const { channel } = this.#options;
+    return { runId, runFolder: folder, fileName, sheet, columns, rows, results, journal, channel };
   }
 
   /** The same folder, with the sheet and columns it was created with. */
@@ -291,19 +297,10 @@ export class Runs {
     const events = [];
     for await (const event of journal.readAll()) events.push(event);
     const results = foldJournal(events).latest;
-    const { folder, info } = found;
+    const { folder: runFolder, info } = found;
     const { fileName } = upload;
-    return {
-      runId: info.runId,
-      folder,
-      fileName,
-      sheet,
-      columns,
-      rows,
-      results,
-      journal,
-      channel: this.#options.channel,
-    };
+    const { channel } = this.#options;
+    return { runId: info.runId, runFolder, fileName, sheet, columns, rows, results, journal, channel };
   }
 
   async #find(runId: unknown, outputDir: string): Promise<FoundRun> {
@@ -314,7 +311,7 @@ export class Runs {
 
   #journal(folder: string): Journal {
     // The open run's own instance, so that appends to one file never interleave.
-    if (this.#run?.folder === folder) return this.#run.journal;
+    if (this.#run?.runFolder === folder) return this.#run.journal;
     return openJournal(folder, { onWarning: this.#options.warn });
   }
 

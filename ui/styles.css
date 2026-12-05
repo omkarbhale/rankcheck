@@ -58,7 +58,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 14px/1.45 'Segoe UI', system-ui, sans-serif;
+  font:
+    14px/1.45 'Segoe UI',
+    system-ui,
+    sans-serif;
 }
 h1 {
   font-size: 18px;
@@ -490,6 +493,10 @@ progress {
 }
 .chart .rule {
   stroke: var(--line);
+}
+.chart .jump {
+  stroke: var(--control);
+  stroke-dasharray: 3 3;
 }
 .chart .hit {
   fill: transparent;

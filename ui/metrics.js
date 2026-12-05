@@ -75,6 +75,10 @@ function drawChart(container, minutes) {
   }
   minutes.forEach((bucket, i) => {
     const x = PLOT.left + i * STEP;
+    // Minutes without a session are left out: a dashed line marks the jump.
+    if (i > 0 && Date.parse(bucket.minute) - Date.parse(minutes[i - 1].minute) > 60_000) {
+      chart.append(svg('line', { class: 'jump', x1: x, x2: x, y1: PLOT.top, y2: base }));
+    }
     if (bucket.pageLoads > 0) {
       const top = y(bucket.pageLoads);
       chart.append(svg('rect', { class: 'bar', x: x + 1, y: top, width: STEP - 2, height: base - top, rx: 1 }));
@@ -146,7 +150,10 @@ function render({ run, last10m, minutes }) {
         'Gap between searches',
         `mean ${figure(gapS.mean)} s, p10 ${figure(gapS.p10)} s, p90 ${figure(gapS.p90)} s (configured ${gapS.configuredMin} to ${gapS.configuredMax} s)`,
       ],
-      ['Canary', `${canary.checks} checks, ${canary.misses} misses, last ${canary.last === null ? '–' : canary.last ? 'passed' : 'missed'}`],
+      [
+        'Canary',
+        `${canary.checks} checks, ${canary.misses} misses, last ${canary.last === null ? '–' : canary.last ? 'passed' : 'missed'}`,
+      ],
       ['Page loads between captchas', `last ${figure(between.last, 0)}, mean ${figure(between.mean)}`],
       ['Time to solve a captcha', `median ${duration(run.solveMs.median)}, max ${duration(run.solveMs.max)}`],
       ['Breaks / cooldowns / backoffs', `${run.breaks} / ${run.cooldowns} / ${run.backoffs}`],

@@ -83,6 +83,9 @@ function renderBanner() {
   const element = $('banner');
   element.dataset.tone = tone;
   if (element.textContent !== text) element.textContent = text;
+  // Screen readers hear the changes of state, not every second of a countdown.
+  const spoken = text.replace(/ · next search in \d+ s$/, '');
+  if ($('announce').textContent !== spoken) $('announce').textContent = spoken;
 }
 
 setupRun(app);

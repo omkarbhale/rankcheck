@@ -15,9 +15,12 @@
         <button type="button" data-screen="run" aria-current="page">Run</button>
         <button type="button" data-screen="metrics">Metrics</button>
         <button type="button" data-screen="settings">Settings</button>
-        <button type="button" data-screen="setup">Setup check <span id="setup-badge" class="badge" hidden></span></button>
+        <button type="button" data-screen="setup">
+          Setup check <span id="setup-badge" class="badge" hidden></span>
+        </button>
       </nav>
-      <p id="banner" class="banner" data-tone="idle" role="status">Connecting…</p>
+      <p id="banner" class="banner" data-tone="idle">Connecting…</p>
+      <p id="announce" class="visually-hidden" role="status"></p>
       <button type="button" id="quit">Quit</button>
     </header>
 
@@ -40,7 +43,10 @@
           <h3 id="confirm-name"></h3>
           <ul id="warnings" class="warnings"></ul>
           <div class="fields">
-            <label>Sheet <select id="sheet"></select></label>
+            <label
+              >Sheet
+              <select id="sheet"></select
+            ></label>
             <label>Header row <input id="header-row" type="number" min="1" required /></label>
             <label>Keyword column <input id="col-keyword" class="letter" maxlength="3" required /></label>
             <label>URL column <input id="col-url" class="letter" maxlength="3" required /></label>

@@ -99,9 +99,11 @@ const SETTINGS: ConfigSchemaResponse['settings'] = FIELDS.map(([section, key, , 
 
 const message = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+export const fileManager = (platform: NodeJS.Platform): string =>
+  platform === 'win32' ? 'explorer.exe' : platform === 'darwin' ? 'open' : 'xdg-open';
+
 /** Opens a folder in the file manager. Explorer's exit code is 1 even when it works, so only a failed start counts. */
-export function openInExplorer(folder: string, platform: NodeJS.Platform = process.platform): Promise<void> {
-  const command = platform === 'win32' ? 'explorer.exe' : platform === 'darwin' ? 'open' : 'xdg-open';
+export function openInExplorer(folder: string, command: string = fileManager(process.platform)): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(command, [path.resolve(folder)], { detached: true, stdio: 'ignore' });
     child.once('error', reject);
@@ -186,6 +188,7 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
   const act = async (action: string): Promise<ActionResponse> => {
     const engine = runs.current?.engine;
     if (!engine) return { ok: false, reason: 'no workbook is loaded' };
+    if (runs.opening) return { ok: false, reason: 'another workbook is being opened' };
     try {
       switch (action) {
         case 'start':
@@ -236,7 +239,7 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
     if (!run || run.runId !== runId || !/^[^\\/:\0]+\.(jpe?g|png)$/i.test(file) || !type) {
       throw new HttpError(404, 'no such screenshot');
     }
-    const body = await readFile(path.join(run.folder, SCREENSHOT_DIR, file)).catch(() => {
+    const body = await readFile(path.join(run.runFolder, SCREENSHOT_DIR, file)).catch(() => {
       throw new HttpError(404, 'no such screenshot');
     });
     send(res, 200, type, body);
@@ -293,7 +296,7 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
       case 'GET /api/preflight':
         return sendJson(res, 200, await runPreflight());
       case 'POST /api/open-folder': {
-        const folder = runs.current?.folder;
+        const folder = runs.current?.runFolder;
         if (!folder) return sendJson(res, 200, { ok: false, reason: 'no workbook is loaded' });
         try {
           await (options.openFolder ?? openInExplorer)(folder);
