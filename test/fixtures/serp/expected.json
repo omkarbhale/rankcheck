@@ -1,0 +1,261 @@
+[
+  {
+    "fixture": "results-p1",
+    "url": "https://www.google.com/search?q=found-p1",
+    "kind": "results",
+    "start": 0,
+    "numbered": [
+      {
+        "cite": "https://www.runnersworld.example › gear"
+      },
+      {
+        "cite": "https://www.myexample.com › reviews"
+      },
+      {
+        "cite": "https://en.wikipedia.org › wiki"
+      },
+      {
+        "cite": "https://www.example.com › shoes › trail"
+      },
+      {
+        "cite": "https://www.reviews.example › sport"
+      },
+      {
+        "cite": "https://shop.example.com › sale"
+      },
+      {
+        "cite": "https://www.othershop.example"
+      },
+      {
+        "cite": "https://www.forum.example › threads"
+      }
+    ],
+    "resultTitleCount": 9,
+    "nextPageHref": "https://www.google.com/search?q=found-p1&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "results-p2",
+    "url": "https://www.google.com/search?q=found-p2&start=10",
+    "kind": "results",
+    "start": 10,
+    "numbered": [
+      {
+        "cite": "https://www.magazine.example › features"
+      },
+      {
+        "cite": "https://www.club.example › advice"
+      },
+      {
+        "cite": "https://www.example.com › guides"
+      },
+      {
+        "cite": "https://www.marketplace.example › listings"
+      },
+      {
+        "cite": "https://blog.example.net › 2026"
+      },
+      {
+        "cite": "https://www.news.example › business"
+      },
+      {
+        "cite": "https://www.library.example › catalogue"
+      }
+    ],
+    "resultTitleCount": 7,
+    "nextPageHref": "https://www.google.com/search?q=found-p2&sca_esv=fake&ei=fakeEi&start=20&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "plain-p1",
+    "url": "https://www.google.com/search?q=found-p2",
+    "kind": "results",
+    "start": 0,
+    "numbered": [
+      {
+        "cite": "https://www.runnersworld.example › gear"
+      },
+      {
+        "cite": "https://www.myexample.com › reviews"
+      },
+      {
+        "cite": "https://www.example.com.mirror.example"
+      },
+      {
+        "cite": "https://www.direct.example › catalogue",
+        "directHref": "https://www.direct.example/catalogue/index.html"
+      },
+      {
+        "cite": "https://www.reviews.example › sport"
+      },
+      {
+        "cite": "https://www.othershop.example"
+      },
+      {
+        "cite": "https://www.forum.example › threads"
+      }
+    ],
+    "resultTitleCount": 7,
+    "nextPageHref": "https://www.google.com/search?q=found-p2&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "plain-p2",
+    "url": "https://www.google.com/search?q=not-found&start=10",
+    "kind": "results",
+    "start": 10,
+    "numbered": [
+      {
+        "cite": "https://www.magazine.example › features"
+      },
+      {
+        "cite": "https://www.club.example › advice"
+      },
+      {
+        "cite": "https://www.marketplace.example › listings"
+      },
+      {
+        "cite": "https://blog.example.net › 2026"
+      },
+      {
+        "cite": "https://www.news.example › business"
+      }
+    ],
+    "resultTitleCount": 5,
+    "nextPageHref": "https://www.google.com/search?q=not-found&sca_esv=fake&ei=fakeEi&start=20&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "sitelinks",
+    "url": "https://www.google.com/search?q=sitelinks",
+    "kind": "results",
+    "start": 0,
+    "numbered": [
+      {
+        "cite": "https://www.example.com"
+      },
+      {
+        "cite": "https://en.wikipedia.org › wiki › Example"
+      },
+      {
+        "cite": "https://uk.example.com"
+      },
+      {
+        "cite": "https://www.reviews.example › sport"
+      }
+    ],
+    "resultTitleCount": 4,
+    "nextPageHref": "https://www.google.com/search?q=sitelinks&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "corrected",
+    "url": "https://www.google.com/search?q=corrected",
+    "kind": "results",
+    "start": 0,
+    "numbered": [
+      {
+        "cite": "https://www.runnersworld.example › gear"
+      },
+      {
+        "cite": "https://www.example.com › running"
+      },
+      {
+        "cite": "https://www.reviews.example › sport"
+      }
+    ],
+    "resultTitleCount": 3,
+    "nextPageHref": "https://www.google.com/search?q=corrected&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": "running shoes"
+  },
+  {
+    "fixture": "static",
+    "url": "https://www.google.com/search?q=static",
+    "kind": "results",
+    "start": 0,
+    "numbered": [
+      {
+        "cite": "https://www.runnersworld.example › gear"
+      },
+      {
+        "cite": "https://www.example.com › shoes"
+      },
+      {
+        "cite": "https://www.reviews.example › sport"
+      }
+    ],
+    "resultTitleCount": 3,
+    "nextPageHref": "https://www.google.com/search?q=static&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "layout-change",
+    "url": "https://www.google.com/search?q=layout-change",
+    "kind": "results",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 4,
+    "nextPageHref": "https://www.google.com/search?q=layout-change&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
+    "correctedQuery": null
+  },
+  {
+    "fixture": "no-results",
+    "url": "https://www.google.com/search?q=no-results",
+    "kind": "no-results",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  },
+  {
+    "fixture": "consent-dialog",
+    "url": "https://www.google.com/search?q=consent-dialog",
+    "kind": "consent",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  },
+  {
+    "fixture": "consent",
+    "url": "https://consent.google.com/ml?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dconsent",
+    "kind": "consent",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  },
+  {
+    "fixture": "captcha",
+    "url": "https://www.google.com/sorry/index?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dcaptcha-once",
+    "kind": "captcha",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  },
+  {
+    "fixture": "hard-block",
+    "url": "https://www.google.com/sorry/index?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dhard-block",
+    "kind": "hard-block",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  },
+  {
+    "fixture": "unexpected",
+    "url": "https://www.google.com/search?q=unexpected",
+    "kind": "unexpected",
+    "start": 0,
+    "numbered": [],
+    "resultTitleCount": 0,
+    "nextPageHref": null,
+    "correctedQuery": null
+  }
+]
