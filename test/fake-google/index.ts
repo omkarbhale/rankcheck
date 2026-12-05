@@ -4,6 +4,7 @@ import type { Browser, CDPSession, Protocol } from 'puppeteer-core';
 import { createRouter, type RouterOptions } from './router.ts';
 import type { Scenario } from './scenarios.ts';
 
+export { captchaInputFocused, captchaReady } from './captcha.ts';
 export { FIXTURE_DIR, renderFixture } from './fixtures.ts';
 export { launchTestChrome, OFFLINE_CHROME_ARG, testChromeSkip, testExtensionPath } from './launch.ts';
 export { CAPTCHA_ORIGIN, CAPTCHA_TARGETS, createRouter } from './router.ts';

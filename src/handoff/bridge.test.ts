@@ -4,7 +4,8 @@ import type { Browser, Page } from 'puppeteer-core';
 import type { HandoffChannel, HandoffClientMsg, HandoffServerMsg, SearchTab } from '../contracts/index.ts';
 import {
   attachFakeGoogle,
-  CAPTCHA_ORIGIN,
+  captchaInputFocused,
+  captchaReady,
   CAPTCHA_TARGETS,
   launchTestChrome,
   testChromeSkip,
@@ -378,16 +379,12 @@ describe('with headless Chrome and the fake captcha', { skip: testChromeSkip(), 
     await browser?.close();
   });
 
-  const captchaFrame = async () => {
-    const frame = await page.waitForFrame((candidate) => candidate.url().startsWith(CAPTCHA_ORIGIN));
-    await frame.waitForSelector('#solve');
-    return frame;
-  };
+  let frame: Awaited<ReturnType<typeof captchaReady>>;
 
   async function openCaptcha(): Promise<void> {
     fake.reset();
     await page.goto(CAPTCHA_URL);
-    await captchaFrame();
+    frame = await captchaReady(page);
   }
 
   /** A click as the view sends it: in the pixels of the newest frame. */
@@ -422,6 +419,7 @@ describe('with headless Chrome and the fake captcha', { skip: testChromeSkip(), 
         assert.equal(jpegWidth(Buffer.from(client.frames[0]!.jpegBase64, 'base64')), width);
 
         click(client, CAPTCHA_TARGETS.input);
+        await captchaInputFocused(frame);
         client.emit({ type: 'text', text: 'hello' });
         await until(async () => (await typed()) === 'hello', 'the typed text');
         for (const action of ['down', 'up'] as const) {
@@ -563,6 +561,7 @@ describe('with headless Chrome and the fake captcha', { skip: testChromeSkip(), 
 
         const input = await onCanvas(CAPTCHA_TARGETS.input);
         await ui.mouse.click(input.x, input.y);
+        await captchaInputFocused(frame);
         await ui.keyboard.type('seen it');
         await until(async () => (await typed()) === 'seen it', 'the typed text');
         await ui.keyboard.press('Backspace');
