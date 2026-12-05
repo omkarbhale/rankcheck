@@ -155,6 +155,7 @@ export class FakePolicy implements Policy {
   maxInFlight = 0;
   limit = 1;
   grants: SlotKind[] = [];
+  sessions = 0;
   inputs: PolicyInput[] = [];
   current: PolicyState = { s: 'ready' };
   decide: (input: PolicyInput) => PolicyDecision = () => ({ action: 'continue' });
@@ -212,6 +213,9 @@ export class FakePolicy implements Policy {
   reconfigure(cfg: Config): void {
     this.limit = cfg.concurrency.tabs;
     this.#pump();
+  }
+  startSession(): void {
+    this.sessions++;
   }
 }
 
