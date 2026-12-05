@@ -47,6 +47,8 @@ test('the folder name stays inside the output directory and is valid on Windows'
   assert.equal(await nameFor(''), 'run-2026-12-05-0930-2');
   assert.equal(await nameFor(`${'x'.repeat(300)}.xlsx`), `${'x'.repeat(80)}-2026-12-05-0930`);
   assert.equal(await nameFor('Schlüssel Liste.xlsx'), 'Schlüssel Liste-2026-12-05-0930');
+  // Not a drive letter to be dropped. Only Windows' own path rules would, so this bites on Windows.
+  assert.equal(await nameFor('q:sales.xlsx'), 'q_sales-2026-12-05-0930');
 });
 
 test('run.json round-trips and can be rewritten', async (t) => {
