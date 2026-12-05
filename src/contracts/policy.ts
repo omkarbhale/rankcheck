@@ -34,6 +34,7 @@ export interface Policy {
   state(): PolicyState;
   canResume(nowMs: number): { ok: true } | { ok: false; untilMs: number; reason: string };
   reconfigure(cfg: Config): void; // live keys
+  startSession(): void; // a new run session: resets per-session counts and drops an expired stop
 }
 
 export type PolicyDecision =
