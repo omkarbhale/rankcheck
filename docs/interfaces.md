@@ -258,6 +258,16 @@ export type HandoffClientMsg =
   | { type: 'text'; text: string }
   | { type: 'reload' } | { type: 'open-visible' };
 // x, y are in frame pixels; the bridge maps them to CSS pixels using the last frame's meta.
+// An ack counts for its frame and every earlier one. seq 0 (frames start at 1) asks for the newest frame again.
+
+/** WP8, client side: the UI page's end of the channel, the mirror of HandoffChannel. */
+export interface HandoffViewChannel {
+  send(msg: HandoffClientMsg): void;
+  onMessage(l: (m: HandoffServerMsg) => void): () => void;
+}
+
+/** `mountHandoffView` of ui/handoff-view.js. Returns the function that unmounts the view. */
+export type MountHandoffView = (canvas: HTMLCanvasElement, channel: HandoffViewChannel) => () => void;
 ```
 
 ## Journal (`contracts/journal.ts`)
