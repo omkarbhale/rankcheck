@@ -95,8 +95,13 @@ try {
 
   WaitFor 'the app window' { Ours 'chrome.exe' | Where-Object { $_.CommandLine -like "*--app=$url/*" } } | Out-Null
   Assert ($true) 'the app window opened in the installed Chrome'
-  WaitFor 'the window title' { Get-Process chrome -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*rankcheck*' } } | Out-Null
-  Assert ($true) 'a window titled rankcheck is on the screen'
+  # The page holds a WebSocket open, so a connection from a Chrome means the window has loaded it. (A CI runner has no
+  # desktop that would show window titles.)
+  WaitFor 'the window to connect' {
+    Get-NetTCPConnection -RemotePort $lock.port -State Established -ErrorAction SilentlyContinue |
+      Where-Object { (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).Name -eq 'chrome' }
+  } | Out-Null
+  Assert ($true) 'the window has loaded the page and is connected to the server'
 
   $checks = Invoke-RestMethod -Uri "$url/api/preflight" -Headers $headers -TimeoutSec 180
   foreach ($check in $checks) { Write-Host "      preflight $($check.id): $($check.ok) $($check.detail)" }
