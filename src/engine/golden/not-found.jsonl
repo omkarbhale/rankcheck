@@ -1,0 +1,8 @@
+{"at":"2026-12-05T09:00:00.000Z","t":"session-started","sessionId":"s-2026-12-05T09:00:00.000Z","config":"<config>","chromeVersion":"158.0.0.0","extension":{"loaded":true,"id":"x","version":"0.8.1"}}
+{"at":"2026-12-05T09:00:00.000Z","t":"run-state","state":"running","by":"user"}
+{"at":"2026-12-05T09:00:00.000Z","t":"row-started","rowId":"Sheet1\u00004\u0000boots\u0000example.com","attempt":1}
+{"at":"2026-12-05T09:00:00.000Z","t":"page-loaded","rowId":"Sheet1\u00004\u0000boots\u0000example.com","page":1,"kind":"results","loadMs":100,"numberedCount":3,"extensionActive":true,"slot":"page1"}
+{"at":"2026-12-05T09:00:00.000Z","t":"page-loaded","rowId":"Sheet1\u00004\u0000boots\u0000example.com","page":2,"kind":"results","loadMs":100,"numberedCount":3,"extensionActive":true,"slot":"page2"}
+{"at":"2026-12-05T09:00:00.000Z","t":"row-finished","result":{"key":{"sheet":"Sheet1","row":4,"keyword":"boots","domain":"example.com"},"rank":null,"rankSource":null,"match":null,"checkedAt":"2026-12-05T09:00:00.000Z","status":"NOT_IN_TOP_20","pages":[{"page":1,"serpUrl":"https://www.google.com/search?q=boots&hl=en","loadedAt":"2026-12-05T09:00:00.000Z","loadMs":100,"kind":"results","numberedCount":3,"extensionActive":true,"screenshot":"screenshots/0004-p1-boots.jpg","notes":[]},{"page":2,"serpUrl":"https://www.google.com/search?q=boots&hl=en&start=10","loadedAt":"2026-12-05T09:00:00.000Z","loadMs":100,"kind":"results","numberedCount":3,"extensionActive":true,"screenshot":"screenshots/0004-p2-boots.jpg","notes":[]}],"notes":[],"attempt":1}}
+{"at":"2026-12-05T09:00:00.000Z","t":"run-state","state":"finished","by":"user"}
+{"at":"2026-12-05T09:00:00.000Z","t":"session-ended"}
