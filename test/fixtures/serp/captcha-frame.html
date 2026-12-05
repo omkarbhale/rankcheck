@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>reCAPTCHA</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; padding: 0 0 40px; color: #202124; }
+#searchform { padding: 12px 24px; border-bottom: 1px solid #dadce0; }
+#center_col { margin-left: 180px; width: 652px; }
+#rso > div, .block { margin: 0 0 24px; }
+h3 { font-size: 20px; font-weight: normal; margin: 4px 0; color: #1a0dab; }
+cite { font-style: normal; font-size: 12px; color: #4d5156; }
+a { text-decoration: none; }
+.VwiC3b { font-size: 14px; }
+.cards { display: flex; gap: 12px; }
+.card { border: 1px solid #dadce0; border-radius: 8px; padding: 8px; width: 150px; font-size: 13px; }
+.chips a { margin-right: 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+<button id="solve" type="button" style="position: absolute; left: 20px; top: 20px; width: 200px; height: 40px">I'm not a robot</button>
+<input id="answer" type="text" aria-label="Answer" autocomplete="off" style="position: absolute; left: 20px; top: 90px; width: 200px; height: 30px; box-sizing: border-box">
+<script>
+const button = document.getElementById('solve');
+button.addEventListener('click', (event) => {
+  if (!event.isTrusted) return; // only real or CDP-dispatched input counts, not element.click()
+  button.textContent = '\u2713 Solved';
+  button.disabled = true;
+  for (const origin of document.location.ancestorOrigins) parent.postMessage({ type: 'solved' }, origin);
+});
+document.getElementById('answer').addEventListener('input', (event) => {
+  for (const origin of document.location.ancestorOrigins) parent.postMessage({ type: 'typed', value: event.target.value }, origin);
+});
+</script>
+<script>
+// Live Google keeps changing after load, and the rank extension numbers only on a DOM change.
+addEventListener('load', () => setTimeout(() => {
+  const late = document.createElement('div');
+  late.className = 'fg-late';
+  late.hidden = true;
+  document.body.appendChild(late);
+}, 500));
+</script>
+</body>
+</html>

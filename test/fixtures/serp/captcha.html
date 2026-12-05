@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>https://www.google.com/search</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; padding: 0 0 40px; color: #202124; }
+#searchform { padding: 12px 24px; border-bottom: 1px solid #dadce0; }
+#center_col { margin-left: 180px; width: 652px; }
+#rso > div, .block { margin: 0 0 24px; }
+h3 { font-size: 20px; font-weight: normal; margin: 4px 0; color: #1a0dab; }
+cite { font-style: normal; font-size: 12px; color: #4d5156; }
+a { text-decoration: none; }
+.VwiC3b { font-size: 14px; }
+.cards { display: flex; gap: 12px; }
+.card { border: 1px solid #dadce0; border-radius: 8px; padding: 8px; width: 150px; font-size: 13px; }
+.chips a { margin-right: 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div style="position: relative; min-height: 420px">
+<p style="position: absolute; left: 40px; top: 20px; margin: 0">Our systems have detected unusual traffic from your computer network.</p>
+<form id="captcha-form" action="/sorry/index" method="get">
+<input type="hidden" name="continue" value="__CONTINUE__">
+<div id="recaptcha" class="g-recaptcha">
+<iframe title="reCAPTCHA" src="https://captcha.rankcheck.test/recaptcha/api2/anchor" style="position: absolute; left: 40px; top: 100px; width: 320px; height: 160px; border: 0"></iframe>
+</div>
+</form>
+<p style="position: absolute; left: 40px; top: 290px; margin: 0">Typed in the check: <output id="fg-typed"></output></p>
+</div>
+<script>
+addEventListener('message', (event) => {
+  if (event.origin !== 'https://captcha.rankcheck.test') return;
+  if (event.data.type === 'typed') document.getElementById('fg-typed').textContent = event.data.value;
+  if (event.data.type !== 'solved') return;
+  const next = document.querySelector('input[name="continue"]').value;
+  setTimeout(() => location.assign('/sorry/index?solved=1&continue=' + encodeURIComponent(next)), 200);
+});
+</script>
+<script>
+// Live Google keeps changing after load, and the rank extension numbers only on a DOM change.
+addEventListener('load', () => setTimeout(() => {
+  const late = document.createElement('div');
+  late.className = 'fg-late';
+  late.hidden = true;
+  document.body.appendChild(late);
+}, 500));
+</script>
+</body>
+</html>
