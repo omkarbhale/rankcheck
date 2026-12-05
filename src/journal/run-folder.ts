@@ -32,7 +32,8 @@ export interface FoundRun {
 /** The file name without directory or extension, made safe to use in a Windows folder name. */
 const stemOf = (fileName: string): string => {
   const base = fileName.split(/[\\/]/).at(-1)!;
-  const stem = path
+  // posix: the directories are already gone, and on Windows `path.parse` would drop a leading 'a:' as a drive.
+  const stem = path.posix
     .parse(base)
     .name.replace(/[<>:"|?*\u0000-\u001f]/g, '_')
     .slice(0, MAX_STEM_LENGTH)
