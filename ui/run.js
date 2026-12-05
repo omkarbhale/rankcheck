@@ -498,7 +498,8 @@ export function setupRun(app) {
 
   const follow = () => {
     const id = current.keys().next().value;
-    if (!$('follow').checked || id === undefined || id === followed) return;
+    // A hidden grid cannot scroll: it catches up when the screen comes back.
+    if (!$('follow').checked || id === undefined || id === followed || grid.clientHeight === 0) return;
     const index = shown.indexOf(byId.get(id));
     if (index < 0) return;
     followed = id;
@@ -506,6 +507,12 @@ export function setupRun(app) {
   };
 
   grid.addEventListener('scroll', redraw);
+  app.on('screen', (screen) => {
+    if (screen !== 'run') return;
+    followed = null;
+    follow();
+    redraw();
+  });
   window.addEventListener('resize', redraw);
   $('filter').addEventListener('change', () => {
     applyFilter();

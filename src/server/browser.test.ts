@@ -265,6 +265,12 @@ test(
       const log = document.querySelector('#log')!;
       return log.scrollHeight - log.scrollTop - log.clientHeight < 8;
     });
+    // And the table has caught up with the current row.
+    await page.waitForFunction(() => {
+      const row = document.querySelector('#rows tr.active')?.getBoundingClientRect();
+      const grid = document.querySelector('#grid')!.getBoundingClientRect();
+      return row !== undefined && row.top >= grid.top && row.bottom <= grid.bottom;
+    });
     await picture(page, '3-run');
     await page.click('#open-folder');
     await page.click('#stop');
