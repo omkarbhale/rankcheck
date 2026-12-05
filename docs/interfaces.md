@@ -76,6 +76,7 @@ export interface InputRow {
   key: RowKey;
   url: string;                                           // raw cell text
   existingRanking: string | number | null;
+  skip?: SkipReason;                                     // set by readRows: the row is SKIPPED without being searched
 }
 
 export interface MatchedResult {
@@ -302,7 +303,8 @@ export interface WorkbookInfo {
   warnings: string[];                                    // charts, pivots, macros, merged cells in mapped columns…
 }
 export interface WorkbookIO {
-  inspect(bytes: Uint8Array, fileName: string): Promise<WorkbookInfo>;
+  // cfg: header_row and the configured columns override auto-detection; without it, row 1 and auto-detection
+  inspect(bytes: Uint8Array, fileName: string, cfg?: Config['input']): Promise<WorkbookInfo>;
   readRows(bytes: Uint8Array, sheet: string, map: ColumnMap, cfg: Config['input']): Promise<InputRow[]>;
   writeFilled(inputBytes: Uint8Array, sheet: string, map: ColumnMap, results: Iterable<RowResult>, cfg: Config['output'], outPath: string): Promise<void>;
   // writes to outPath + '.tmp' then renames; throws WorkbookLockedError when Windows reports EBUSY/EPERM
