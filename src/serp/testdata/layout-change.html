@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>running shoes - Google Search</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px Arial,
+          sans-serif;
+      }
+      #searchform {
+        position: absolute;
+        top: 20px;
+        left: 180px;
+      }
+      #rcnt {
+        margin: 0 180px;
+        padding-top: 80px;
+      }
+      #rso > div {
+        margin-bottom: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <form id="searchform" action="/search"><input name="q" aria-label="Search" /></form>
+    <div id="rcnt">
+      <div id="taw"></div>
+      <div id="search">
+        <div id="rso">
+          <div jscontroller="NewName">
+            <a href="/goto?url=CAES1"
+              ><h3>Result 1</h3>
+              <cite>https://www.site1.test</cite></a
+            >
+          </div>
+          <div jscontroller="NewName">
+            <a href="/goto?url=CAES2"
+              ><h3>Result 2</h3>
+              <cite>https://www.site2.test</cite></a
+            >
+          </div>
+          <div jscontroller="NewName">
+            <a href="/goto?url=CAES3"
+              ><h3>Result 3</h3>
+              <cite>https://www.site3.test</cite></a
+            >
+          </div>
+          <div jscontroller="NewName">
+            <a href="/goto?url=CAES4"
+              ><h3>Result 4</h3>
+              <cite>https://www.site4.test</cite></a
+            >
+          </div>
+        </div>
+      </div>
+      <div id="botstuff">
+        <table role="presentation">
+          <tr>
+            <td><a id="pnnext" href="/search?q=running+shoes&amp;start=10&amp;sa=N&amp;ved=token">Next</a></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+  </body>
+</html>

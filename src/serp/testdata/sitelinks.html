@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>example - Google Search</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          14px Arial,
+          sans-serif;
+      }
+      #searchform {
+        position: absolute;
+        top: 20px;
+        left: 180px;
+      }
+      #rcnt {
+        margin: 0 180px;
+        padding-top: 80px;
+      }
+      #rso > div {
+        margin-bottom: 24px;
+      }
+    </style>
+  </head>
+  <body>
+    <form id="searchform" action="/search"><input name="q" aria-label="Search" /></form>
+    <div id="rcnt">
+      <div id="taw"></div>
+      <div id="search">
+        <div id="rso">
+          <div jscontroller="SC7lYd">
+            <div>
+              <a href="/goto?url=CAESopaque" ping="/url?sa=t&amp;url=CAESopaque">
+                <h3>Example Home</h3>
+                <cite role="text">https://www.example.com<span> › en</span></cite>
+              </a>
+              <div>A snippet about the page.</div>
+              <table>
+                <tr>
+                  <td>
+                    <h3><a href="/goto?url=CAESsite1">Men's shoes</a></h3>
+                  </td>
+                  <td>
+                    <h3><a href="/goto?url=CAESsite2">Women's shoes</a></h3>
+                  </td>
+                </tr>
+              </table>
+              <div><a href="/goto?url=CAESchip">Sale</a></div>
+            </div>
+          </div>
+          <div jscontroller="SC7lYd">
+            <div>
+              <a href="/goto?url=CAESopaque" ping="/url?sa=t&amp;url=CAESopaque">
+                <h3>Example Wiki</h3>
+                <cite role="text">https://en.example.com<span> › wiki</span></cite>
+              </a>
+              <div>A snippet about the page.</div>
+            </div>
+          </div>
+          <div jscontroller="SC7lYd">
+            <div>
+              <a href="/goto?url=CAESopaque" ping="/url?sa=t&amp;url=CAESopaque">
+                <h3>Example without a scheme</h3>
+                <cite role="text">example.org</cite>
+              </a>
+              <div>A snippet about the page.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="botstuff"></div>
+    </div>
+  </body>
+</html>
