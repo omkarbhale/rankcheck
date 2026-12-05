@@ -3,10 +3,10 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OFFLINE_CHROME_ARG } from '../../test/fake-google/index.ts';
 import type { Config, SearchTab } from '../contracts/index.ts';
 
 export const testChrome = process.env.RANKCHECK_TEST_CHROME ?? '';
-export const skipWithoutChrome = testChrome ? false : 'set RANKCHECK_TEST_CHROME to a Chrome or Chromium executable';
 
 export const testExtension = fileURLToPath(new URL('./testdata/test-extension', import.meta.url));
 
@@ -65,7 +65,7 @@ export function testConfig(dir: string, extensionPath = testExtension): Config {
       fix_user_agent: true,
       disable_preloading: true,
       // No test may reach the internet: every name that is not answered by interception fails to resolve.
-      extra_args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'],
+      extra_args: [OFFLINE_CHROME_ARG],
     },
     pacing: {
       min_gap_s: 12,

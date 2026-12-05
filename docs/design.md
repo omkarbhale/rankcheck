@@ -241,7 +241,7 @@ row ─► validate (keyword present, domain parsable) ── invalid ─► SKI
 
 The earlier incident was caused by **clicking results**. Google treated it as manipulation, and the response was silent: the domain vanished from that network's results without any visible block. rankcheck's rules, in order of importance:
 
-1. **Never click, open or prefetch a result.** The worker sends no input events to results pages; only the person does, during the captcha hand-off. Its own navigations are restricted to an allowlist: Google results pages, and Google's consent and `/sorry/` pages. Anything else is a bug and aborts the row. In addition, the worker tabs block these requests at the network layer (`Network.setBlockedURLs`):
+1. **Never click, open or prefetch a result.** The worker sends no input events to results pages; only the person does, during the captcha hand-off. Its own navigations are restricted to an allowlist: Google results pages, and Google's consent and `/sorry/` pages. Anything else is a bug and aborts the row. In addition, the worker browser blocks these requests at the network layer (CDP `Fetch` on the browser target; `Network.setBlockedURLs` was found not to stop navigations):
    - the row's domain and its subdomains
    - Google's click redirectors `/goto?*` and `/url?*`
    So even a stray click in the live view cannot reach the site or register as a result click.

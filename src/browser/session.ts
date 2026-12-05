@@ -23,6 +23,7 @@ import { readExtensionFolder } from './extension-source.ts';
 import { isAllowedNavigation, normaliseDomain } from './guards.ts';
 import { disablePreloading } from './prefs.ts';
 import { RequestGuard } from './request-guard.ts';
+import { userAgentOverride, type UserAgentOverride } from './user-agent.ts';
 
 export interface BrowserSessionOptions {
   /** `SERP_ANALYSE_SOURCE` and `SERP_DECORATE_SOURCE` from src/serp. */
@@ -30,6 +31,11 @@ export interface BrowserSessionOptions {
   decorateSource: SerpDecorateSource;
   /** False keeps `relaunchHeaded` headless, so tests never open a window. */
   showWindow?: boolean;
+  /**
+   * Gets each browser this session starts, `relaunchHeaded` included, and is awaited before any navigation. This
+   * is where an end-to-end test attaches the fake Google (`attachFakeGoogle`).
+   */
+  onBrowserLaunched?: (browser: Browser) => unknown;
 }
 
 /** How long the network must be silent to count as quiet. */
@@ -64,9 +70,9 @@ class ChromeTab implements SearchTab {
     this.#context = context;
   }
 
-  async init(userAgent: string | null, viewport: boolean): Promise<void> {
+  async init(userAgent: UserAgentOverride | null, viewport: boolean): Promise<void> {
     const { chrome } = this.#context.cfg;
-    if (userAgent) await this.#page.setUserAgent({ userAgent });
+    if (userAgent) await this.#page.setUserAgent(userAgent);
     if (viewport) await this.#page.setViewport({ width: chrome.window_width, height: chrome.window_height });
     await this.#page.emulateFocusedPage(true);
     // The hand-off bridge's own session; request blocking is on the browser session, out of its reach.
@@ -75,12 +81,11 @@ class ChromeTab implements SearchTab {
 
   async navigate(url: string, referrer?: string): Promise<NavOutcome> {
     const { cfg } = this.#context;
-    const target = URL.parse(url, this.#page.url())?.href ?? url; // the Next link may be relative
-    if (!isAllowedNavigation(target, cfg.google.domain)) {
+    if (!isAllowedNavigation(url, cfg.google.domain)) {
       throw new Error(`navigation outside the allowlist refused: ${url}`);
     }
     let httpStatus: number | null = null;
-    let requested = target; // follows redirects, for a navigation that fails part way
+    let requested = url; // follows redirects, for a navigation that fails part way
     const isTopLevel = (request: HTTPRequest) =>
       request.isNavigationRequest() && request.frame() === this.#page.mainFrame();
     const onRequest = (request: HTTPRequest): void => {
@@ -94,7 +99,7 @@ class ChromeTab implements SearchTab {
     const startedAt = performance.now();
     let error: string | undefined;
     try {
-      await this.#page.goto(target, {
+      await this.#page.goto(url, {
         waitUntil: 'load',
         timeout: cfg.serp.nav_timeout_ms,
         ...(referrer ? { referer: referrer } : {}),
@@ -139,7 +144,9 @@ class ChromeTab implements SearchTab {
   }
 
   async analyse(opts: SerpPageScriptOptions): Promise<SerpAnalysis> {
-    return (await this.#page.evaluate(`(${this.#context.options.analyseSource})(${JSON.stringify(opts)})`)) as SerpAnalysis;
+    return (await this.#page.evaluate(
+      `(${this.#context.options.analyseSource})(${JSON.stringify(opts)})`,
+    )) as SerpAnalysis;
   }
 
   async decorate(d: Decoration): Promise<void> {
@@ -172,7 +179,7 @@ class ChromeTab implements SearchTab {
   async close(): Promise<void> {
     if (this.#page.isClosed()) return;
     await this.#page.close();
-    await this.#context.guard.release(this.id);
+    await this.#context.guard.release(this.id).catch(() => {}); // the browser went with its last tab
   }
 }
 
@@ -182,7 +189,7 @@ class ChromeSession implements BrowserSession {
   #browser: Browser | null = null;
   #context: TabContext | null = null;
   #chromePath = '';
-  #userAgent: string | null = null;
+  #userAgent: UserAgentOverride | null = null;
   #extensionId: string | null = null;
   #worker: WebWorker | null = null;
   #initialPageUsed = false;
@@ -243,9 +250,9 @@ class ChromeSession implements BrowserSession {
     });
 
     try {
+      await this.#options.onBrowserLaunched?.(browser);
       const guard = await RequestGuard.install(browser, cfg.google.domain, this.#carriedDomains);
-      const userAgent = await browser.userAgent();
-      this.#userAgent = fix_user_agent ? userAgent.replace('HeadlessChrome', 'Chrome') : null;
+      this.#userAgent = fix_user_agent ? await userAgentOverride(browser) : null;
       const extension = await this.#loadExtensions(browser, cfg);
       this.#extensionId = extension.id;
       this.#context = { cfg, options: this.#options, extensionLoaded: extension.loaded, guard };
