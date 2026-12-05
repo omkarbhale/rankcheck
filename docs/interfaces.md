@@ -263,6 +263,16 @@ export type HandoffClientMsg =
   | { type: 'text'; text: string }
   | { type: 'reload' } | { type: 'open-visible' };
 // x, y are in frame pixels; the bridge maps them to CSS pixels using the last frame's meta.
+// An ack counts for its frame and every earlier one. seq 0 (frames start at 1) asks for the newest frame again.
+
+/** WP8, client side: the UI page's end of the channel, the mirror of HandoffChannel. */
+export interface HandoffViewChannel {
+  send(msg: HandoffClientMsg): void;
+  onMessage(l: (m: HandoffServerMsg) => void): () => void;
+}
+
+/** `mountHandoffView` of ui/handoff-view.js. Returns the function that unmounts the view. */
+export type MountHandoffView = (canvas: HTMLCanvasElement, channel: HandoffViewChannel) => () => void;
 ```
 
 ## Journal (`contracts/journal.ts`)
@@ -334,9 +344,20 @@ export interface MetricsSnapshot {
   etaMs: number | null;
 }
 export interface MinuteBucket { minute: string; pageLoads: number; captchas: number; state: 'running' | 'break' | 'cooldown' | 'paused' }
-export type ComputeMetrics = (events: Iterable<JournalEvent>, nowMs: number) => { run: MetricsSnapshot; last10m: MetricsSnapshot; minutes: MinuteBucket[] };
+export type ComputeMetrics = (events: Iterable<JournalEvent>, nowMs: number, remainingRows?: number) => { run: MetricsSnapshot; last10m: MetricsSnapshot; minutes: MinuteBucket[] };
 export type HistoryLine = (events: Iterable<JournalEvent>) => Record<string, string | number>;   // one CSV row per session
 ```
+
+What the figures mean:
+
+- `remainingRows` is the number of rows still to search (the engine's `pending` plus `in-progress`). The journal does not record it, so without it `etaMs` is `null`. `etaMs` is running time: it uses the running time per searched row over the last 60 minutes of running, breaks and captcha waits included.
+- Running time, the base of every per-minute and per-hour rate, is session time without pauses and without waiting for the allowed hours. `captchasPerHour` is `captchasPerMin × 60`.
+- `rowsDone` and `outcomes` count each row once, by its latest result. `rowsPerMin` leaves out skipped rows. `pageLoads` includes canary loads and failed navigations; `pageLoadsPerRow` leaves out canary loads.
+- `loadsBetweenCaptchas` counts page loads from one captcha to the next, so two captchas in a row count 1.
+- `gapS` measures from the latest earlier start or end of a load to the start of the next page-1 or canary load, leaving out gaps with a break, cooldown, pause, hand-off or session boundary. Backoff gaps stay in. The start is estimated as the `page-loaded` time less `loadMs`, so settle time adds to the gap.
+- `highlightAgreement` is the share of searched rows with an active extension whose notes have no `extension-highlight-differs` entry.
+- `minutes` has one bucket per UTC minute a session touches, with the state that covered most of it; `paused` includes hand-offs and waiting for the allowed hours.
+- `HistoryLine` describes the last session in the events it is given, with the settings that session started with.
 
 ## Engine (`contracts/engine.ts`)
 
