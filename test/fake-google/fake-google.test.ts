@@ -5,6 +5,9 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import type { Browser, Page } from 'puppeteer-core';
+import type { MatchMode, SerpAnalysis, SerpPageScriptOptions } from '../../src/contracts/index.ts';
+import { SERP_ANALYSE_SOURCE } from '../../src/serp/analyse.page.ts';
+import { matchTarget } from '../../src/serp/match.ts';
 import {
   attachFakeGoogle,
   CAPTCHA_ORIGIN,
@@ -14,6 +17,7 @@ import {
   FIXTURE_DIR,
   launchTestChrome,
   renderFixture,
+  TARGET_DOMAIN,
   testChromeSkip,
   testExtensionPath,
   type FakeGoogle,
@@ -24,7 +28,7 @@ interface Expected {
   url: string;
   kind: string;
   start: number;
-  numbered: { cite: string; directHref?: string }[];
+  items: { shownUrl: string; host: string | null; title: string }[];
   resultTitleCount: number;
   nextPageHref: string | null;
   correctedQuery: string | null;
@@ -150,21 +154,18 @@ describe('fixtures', () => {
   });
 });
 
-/** What the expectations manifest describes, read from the live DOM. */
-function readDom(page: Page) {
-  return page.evaluate(() => ({
-    numbered: [...document.querySelectorAll('div[jscontroller="SC7lYd"]')].map((item) => {
-      const link = item.querySelector('a[href^="http"]');
-      return {
-        cite: item.querySelector('cite')?.textContent ?? '',
-        ...(link ? { directHref: link.getAttribute('href')! } : {}),
-      };
-    }),
-    resultTitleCount: document.querySelectorAll('#rso a h3').length,
-    nextPageHref: document.querySelector<HTMLAnchorElement>('#pnnext')?.href ?? null,
-    correctedQuery: document.querySelector('#fprsl')?.textContent ?? null,
-  }));
-}
+const SERP_OPTIONS: SerpPageScriptOptions = {
+  resultSelector: 'div[jscontroller="SC7lYd"]',
+  startParam: 'start',
+  nextLinkSelector: '#pnnext',
+};
+
+/** WP5's page script, sent the way BrowserSession sends it. */
+const analyse = async (page: Page): Promise<SerpAnalysis> =>
+  (await page.evaluate(`(${SERP_ANALYSE_SOURCE})(${JSON.stringify(SERP_OPTIONS)})`)) as SerpAnalysis;
+
+const rankOf = (analysis: SerpAnalysis, mode: MatchMode = 'host'): number | null =>
+  matchTarget(analysis.items, TARGET_DOMAIN, mode)?.builtinRank ?? null;
 
 describe('in headless Chrome', { skip: testChromeSkip(), timeout: 180_000 }, () => {
   let browser: Browser;
@@ -189,18 +190,22 @@ describe('in headless Chrome', { skip: testChromeSkip(), timeout: 180_000 }, () 
     await openedBeforeAttach.close();
   });
 
-  test('every fixture loads at its Google URL and matches expected.json', async () => {
+  test('the SERP analysis reads every fixture as expected.json says', async () => {
     for (const entry of expected) {
       fake.reset();
       const response = await page.goto(entry.url);
       assert.equal(response?.status(), entry.kind === 'hard-block' ? 429 : 200, entry.fixture);
       assert.equal(page.url(), entry.url);
-      const { numbered, resultTitleCount, nextPageHref, correctedQuery } = entry;
+      const { items, extensionActive, ...analysis } = await analyse(page);
+      const { kind, start, resultTitleCount, nextPageHref, correctedQuery } = entry;
+      assert.deepEqual(analysis, { kind, start, resultTitleCount, nextPageHref, correctedQuery }, entry.fixture);
       assert.deepEqual(
-        await readDom(page),
-        { numbered, resultTitleCount, nextPageHref, correctedQuery },
+        items.map(({ shownUrl, host, title }) => ({ shownUrl, host, title })),
+        entry.items,
         entry.fixture,
       );
+      assert.equal(extensionActive, false, entry.fixture);
+      items.forEach((item, index) => assert.equal(item.builtinRank, start + index + 1, entry.fixture));
       if (entry.fixture !== 'static') await page.waitForSelector('.fg-late');
     }
     assert.deepEqual(fake.errors, []);
@@ -229,13 +234,32 @@ describe('in headless Chrome', { skip: testChromeSkip(), timeout: 180_000 }, () 
     assert.deepEqual(fake.errors, []);
   });
 
+  test('the target domain ranks where each scenario says', async () => {
+    const ranks: [query: string, start: number | undefined, host: number | null, text: number | null][] = [
+      ['found-p1', undefined, 4, 2], // a look-alike's snippet mentions the domain at 2
+      ['found-p2', undefined, null, 2],
+      ['found-p2', 10, 13, 13],
+      ['not-found', undefined, null, 2],
+      ['not-found', 10, null, null],
+      ['sitelinks', undefined, 1, 1],
+      ['corrected', undefined, 2, 2],
+      ['static', undefined, 2, 2],
+    ];
+    for (const [query, start, host, text] of ranks) {
+      await page.goto(search(query, start));
+      const analysis = await analyse(page);
+      assert.equal(rankOf(analysis), host, `${query} start=${start}`);
+      assert.equal(rankOf(analysis, 'extension-text'), text, `${query} start=${start}, extension-text`);
+    }
+  });
+
   test('page 2 is reached through the Next link', async () => {
     fake.reset();
     await page.goto(search('found-p2 #3'));
-    await Promise.all([page.waitForNavigation(), page.click('#pnnext')]);
+    await page.goto((await analyse(page)).nextPageHref!);
     assert.equal(new URL(page.url()).searchParams.get('start'), '10');
     assert.equal(new URL(page.url()).searchParams.get('q'), 'found-p2 #3');
-    assert.equal((await readDom(page)).numbered.length, 7);
+    assert.equal(rankOf(await analyse(page)), 13);
   });
 
   test('the captcha button and input are in an out-of-process iframe and answer real input', async () => {
@@ -372,6 +396,26 @@ describe('with the real rank extension', { skip: extensionSkip(), timeout: 180_0
     await page.goto(search('found-p2', 10));
     await numbered();
     assert.deepEqual(await ranks(), range(11, 7));
+  });
+
+  test('the SERP analysis reads the extension numbers and highlight', async () => {
+    for (const [query, start, rank] of [
+      ['found-p1', undefined, 4],
+      ['found-p2', 10, 13],
+    ] as const) {
+      await page.goto(search(query, start));
+      await page.waitForSelector('.serptrends-item', { timeout: 15_000 });
+      await numbered();
+      const analysis = await analyse(page);
+      assert.equal(analysis.extensionActive, true);
+      assert.deepEqual(
+        analysis.items.map((item) => item.extensionRank),
+        analysis.items.map((item) => item.builtinRank),
+      );
+      const match = matchTarget(analysis.items, TARGET_DOMAIN, 'host');
+      assert.equal(match?.extensionRank, rank);
+      assert.equal(match?.extensionHighlighted, true);
+    }
   });
 
   test('leaves the static fixture unnumbered until the page changes', async () => {

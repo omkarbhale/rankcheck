@@ -4,30 +4,46 @@
     "url": "https://www.google.com/search?q=found-p1",
     "kind": "results",
     "start": 0,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.runnersworld.example › gear"
+        "shownUrl": "https://www.runnersworld.example › gear",
+        "host": "runnersworld.example",
+        "title": "The best picks this year"
       },
       {
-        "cite": "https://www.myexample.com › reviews"
+        "shownUrl": "https://www.myexample.com › reviews",
+        "host": "myexample.com",
+        "title": "My Example: honest reviews"
       },
       {
-        "cite": "https://en.wikipedia.org › wiki"
+        "shownUrl": "https://en.wikipedia.org › wiki",
+        "host": "en.wikipedia.org",
+        "title": "Overview - Wikipedia"
       },
       {
-        "cite": "https://www.example.com › shoes › trail"
+        "shownUrl": "https://www.example.com › shoes › trail",
+        "host": "example.com",
+        "title": "Trail shoes | Example Store"
       },
       {
-        "cite": "https://www.reviews.example › sport"
+        "shownUrl": "https://www.reviews.example › sport",
+        "host": "reviews.example",
+        "title": "Independent reviews"
       },
       {
-        "cite": "https://shop.example.com › sale"
+        "shownUrl": "https://shop.example.com › sale",
+        "host": "shop.example.com",
+        "title": "Sale | Example Shop"
       },
       {
-        "cite": "https://www.othershop.example"
+        "shownUrl": "https://www.othershop.example",
+        "host": "othershop.example",
+        "title": "Other Shop"
       },
       {
-        "cite": "https://www.forum.example › threads"
+        "shownUrl": "https://www.forum.example › threads",
+        "host": "forum.example",
+        "title": "What do you use? : forum"
       }
     ],
     "resultTitleCount": 9,
@@ -39,27 +55,41 @@
     "url": "https://www.google.com/search?q=found-p2&start=10",
     "kind": "results",
     "start": 10,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.magazine.example › features"
+        "shownUrl": "https://www.magazine.example › features",
+        "host": "magazine.example",
+        "title": "A long read"
       },
       {
-        "cite": "https://www.club.example › advice"
+        "shownUrl": "https://www.club.example › advice",
+        "host": "club.example",
+        "title": "Advice from our club"
       },
       {
-        "cite": "https://www.example.com › guides"
+        "shownUrl": "https://www.example.com › guides",
+        "host": "example.com",
+        "title": "Buying guide | Example Store"
       },
       {
-        "cite": "https://www.marketplace.example › listings"
+        "shownUrl": "https://www.marketplace.example › listings",
+        "host": "marketplace.example",
+        "title": "Listings near you"
       },
       {
-        "cite": "https://blog.example.net › 2026"
+        "shownUrl": "https://blog.example.net › 2026",
+        "host": "blog.example.net",
+        "title": "A personal blog"
       },
       {
-        "cite": "https://www.news.example › business"
+        "shownUrl": "https://www.news.example › business",
+        "host": "news.example",
+        "title": "Industry news"
       },
       {
-        "cite": "https://www.library.example › catalogue"
+        "shownUrl": "https://www.library.example › catalogue",
+        "host": "library.example",
+        "title": "Library catalogue"
       }
     ],
     "resultTitleCount": 7,
@@ -71,28 +101,41 @@
     "url": "https://www.google.com/search?q=found-p2",
     "kind": "results",
     "start": 0,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.runnersworld.example › gear"
+        "shownUrl": "https://www.runnersworld.example › gear",
+        "host": "runnersworld.example",
+        "title": "The best picks this year"
       },
       {
-        "cite": "https://www.myexample.com › reviews"
+        "shownUrl": "https://www.myexample.com › reviews",
+        "host": "myexample.com",
+        "title": "My Example: honest reviews"
       },
       {
-        "cite": "https://www.example.com.mirror.example"
+        "shownUrl": "https://www.example.com.mirror.example",
+        "host": "example.com.mirror.example",
+        "title": "A mirror site"
       },
       {
-        "cite": "https://www.direct.example › catalogue",
-        "directHref": "https://www.direct.example/catalogue/index.html"
+        "shownUrl": "https://www.direct.example/catalogue/index.html",
+        "host": "direct.example",
+        "title": "A result with a direct link"
       },
       {
-        "cite": "https://www.reviews.example › sport"
+        "shownUrl": "https://www.reviews.example › sport",
+        "host": "reviews.example",
+        "title": "Independent reviews"
       },
       {
-        "cite": "https://www.othershop.example"
+        "shownUrl": "https://www.othershop.example",
+        "host": "othershop.example",
+        "title": "Other Shop"
       },
       {
-        "cite": "https://www.forum.example › threads"
+        "shownUrl": "https://www.forum.example › threads",
+        "host": "forum.example",
+        "title": "What do you use? : forum"
       }
     ],
     "resultTitleCount": 7,
@@ -104,21 +147,31 @@
     "url": "https://www.google.com/search?q=not-found&start=10",
     "kind": "results",
     "start": 10,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.magazine.example › features"
+        "shownUrl": "https://www.magazine.example › features",
+        "host": "magazine.example",
+        "title": "A long read"
       },
       {
-        "cite": "https://www.club.example › advice"
+        "shownUrl": "https://www.club.example › advice",
+        "host": "club.example",
+        "title": "Advice from our club"
       },
       {
-        "cite": "https://www.marketplace.example › listings"
+        "shownUrl": "https://www.marketplace.example › listings",
+        "host": "marketplace.example",
+        "title": "Listings near you"
       },
       {
-        "cite": "https://blog.example.net › 2026"
+        "shownUrl": "https://blog.example.net › 2026",
+        "host": "blog.example.net",
+        "title": "A personal blog"
       },
       {
-        "cite": "https://www.news.example › business"
+        "shownUrl": "https://www.news.example › business",
+        "host": "news.example",
+        "title": "Industry news"
       }
     ],
     "resultTitleCount": 5,
@@ -130,18 +183,26 @@
     "url": "https://www.google.com/search?q=sitelinks",
     "kind": "results",
     "start": 0,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.example.com"
+        "shownUrl": "https://www.example.com",
+        "host": "example.com",
+        "title": "Example Store: official site"
       },
       {
-        "cite": "https://en.wikipedia.org › wiki › Example"
+        "shownUrl": "https://en.wikipedia.org › wiki › Example",
+        "host": "en.wikipedia.org",
+        "title": "Example - Wikipedia"
       },
       {
-        "cite": "https://uk.example.com"
+        "shownUrl": "https://uk.example.com",
+        "host": "uk.example.com",
+        "title": "Example Store UK"
       },
       {
-        "cite": "https://www.reviews.example › sport"
+        "shownUrl": "https://www.reviews.example › sport",
+        "host": "reviews.example",
+        "title": "Independent reviews"
       }
     ],
     "resultTitleCount": 4,
@@ -153,15 +214,21 @@
     "url": "https://www.google.com/search?q=corrected",
     "kind": "results",
     "start": 0,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.runnersworld.example › gear"
+        "shownUrl": "https://www.runnersworld.example › gear",
+        "host": "runnersworld.example",
+        "title": "Running shoes: the best picks"
       },
       {
-        "cite": "https://www.example.com › running"
+        "shownUrl": "https://www.example.com › running",
+        "host": "example.com",
+        "title": "Running shoes | Example Store"
       },
       {
-        "cite": "https://www.reviews.example › sport"
+        "shownUrl": "https://www.reviews.example › sport",
+        "host": "reviews.example",
+        "title": "Running shoe reviews"
       }
     ],
     "resultTitleCount": 3,
@@ -173,15 +240,21 @@
     "url": "https://www.google.com/search?q=static",
     "kind": "results",
     "start": 0,
-    "numbered": [
+    "items": [
       {
-        "cite": "https://www.runnersworld.example › gear"
+        "shownUrl": "https://www.runnersworld.example › gear",
+        "host": "runnersworld.example",
+        "title": "The best picks this year"
       },
       {
-        "cite": "https://www.example.com › shoes"
+        "shownUrl": "https://www.example.com › shoes",
+        "host": "example.com",
+        "title": "Shoes | Example Store"
       },
       {
-        "cite": "https://www.reviews.example › sport"
+        "shownUrl": "https://www.reviews.example › sport",
+        "host": "reviews.example",
+        "title": "Independent reviews"
       }
     ],
     "resultTitleCount": 3,
@@ -193,7 +266,7 @@
     "url": "https://www.google.com/search?q=layout-change",
     "kind": "results",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 4,
     "nextPageHref": "https://www.google.com/search?q=layout-change&sca_esv=fake&ei=fakeEi&start=10&sa=N&ved=fakeVed",
     "correctedQuery": null
@@ -203,7 +276,7 @@
     "url": "https://www.google.com/search?q=no-results",
     "kind": "no-results",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
@@ -213,7 +286,7 @@
     "url": "https://www.google.com/search?q=consent-dialog",
     "kind": "consent",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
@@ -223,7 +296,7 @@
     "url": "https://consent.google.com/ml?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dconsent",
     "kind": "consent",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
@@ -233,7 +306,7 @@
     "url": "https://www.google.com/sorry/index?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dcaptcha-once",
     "kind": "captcha",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
@@ -243,7 +316,7 @@
     "url": "https://www.google.com/sorry/index?continue=https%3A%2F%2Fwww.google.com%2Fsearch%3Fq%3Dhard-block",
     "kind": "hard-block",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
@@ -253,7 +326,7 @@
     "url": "https://www.google.com/search?q=unexpected",
     "kind": "unexpected",
     "start": 0,
-    "numbered": [],
+    "items": [],
     "resultTitleCount": 0,
     "nextPageHref": null,
     "correctedQuery": null
