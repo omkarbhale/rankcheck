@@ -1,0 +1,14 @@
+{"at":"2026-12-05T09:00:00.000Z","t":"session-started","sessionId":"s-2026-12-05T09:00:00.000Z","config":"<config>","chromeVersion":"158.0.0.0","extension":{"loaded":true,"id":"x","version":"0.8.1"}}
+{"at":"2026-12-05T09:00:00.000Z","t":"run-state","state":"running","by":"user"}
+{"at":"2026-12-05T09:00:00.000Z","t":"row-started","rowId":"Sheet1\u00002\u0000boots\u0000example.com","attempt":1}
+{"at":"2026-12-05T09:00:00.000Z","t":"page-loaded","rowId":"Sheet1\u00002\u0000boots\u0000example.com","page":1,"kind":"captcha","loadMs":100,"numberedCount":0,"extensionActive":false,"slot":"page1"}
+{"at":"2026-12-05T09:00:00.000Z","t":"attention","reason":"captcha","rowId":"Sheet1\u00002\u0000boots\u0000example.com"}
+{"at":"2026-12-05T09:00:05.000Z","t":"attention-ended","outcome":"timeout","waitedMs":5000}
+{"at":"2026-12-05T09:00:05.000Z","t":"run-state","state":"paused","by":"policy","reason":"captcha-timeout"}
+{"at":"2026-12-05T09:00:05.000Z","t":"row-finished","result":{"key":{"sheet":"Sheet1","row":2,"keyword":"boots","domain":"example.com"},"rank":null,"rankSource":null,"match":null,"checkedAt":"2026-12-05T09:00:00.000Z","status":"FAILED","pages":[{"page":1,"serpUrl":"https://www.google.com/search?q=boots&hl=en","loadedAt":"2026-12-05T09:00:00.000Z","loadMs":100,"kind":"captcha","numberedCount":0,"extensionActive":false,"screenshot":null,"notes":[]}],"notes":[],"attempt":1,"failure":"captcha-timeout"}}
+{"at":"2026-12-05T09:00:05.000Z","t":"run-state","state":"running","by":"user"}
+{"at":"2026-12-05T09:00:05.000Z","t":"row-started","rowId":"Sheet1\u00003\u0000hats\u0000example.com","attempt":1}
+{"at":"2026-12-05T09:00:05.000Z","t":"page-loaded","rowId":"Sheet1\u00003\u0000hats\u0000example.com","page":1,"kind":"results","loadMs":100,"numberedCount":3,"extensionActive":true,"slot":"page1"}
+{"at":"2026-12-05T09:00:05.000Z","t":"row-finished","result":{"key":{"sheet":"Sheet1","row":3,"keyword":"hats","domain":"example.com"},"rank":2,"rankSource":"extension","match":{"page":1,"positionOnPage":2,"builtinRank":2,"extensionRank":2,"extensionHighlightRank":2,"shownUrl":"https://example.com › page","title":"Title example.com"},"checkedAt":"2026-12-05T09:00:05.000Z","status":"FOUND","pages":[{"page":1,"serpUrl":"https://www.google.com/search?q=hats&hl=en","loadedAt":"2026-12-05T09:00:05.000Z","loadMs":100,"kind":"results","numberedCount":3,"extensionActive":true,"screenshot":"screenshots/0003-p1-hats.jpg","notes":[]}],"notes":[],"attempt":1}}
+{"at":"2026-12-05T09:00:05.000Z","t":"run-state","state":"finished","by":"user"}
+{"at":"2026-12-05T09:00:05.000Z","t":"session-ended"}
