@@ -19,6 +19,7 @@ export function createApi(token) {
       const data = await response.json().catch(() => null);
       const error = new Error(data?.error ?? `the request failed (HTTP ${response.status})`);
       error.errors = data?.errors;
+      error.status = response.status;
       throw error;
     }
     return response;

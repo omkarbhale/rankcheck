@@ -190,6 +190,38 @@
           <button type="button" id="setup-notify">Allow notifications</button>
           <button type="button" id="setup-anyway" hidden>Start anyway</button>
         </div>
+
+        <div id="setup-fixes">
+          <p id="setup-result" role="status"></p>
+
+          <h3>Rank extension</h3>
+          <p id="extension-info"></p>
+          <div class="actions">
+            <button type="button" id="extension-copy">Copy from my Chrome</button>
+            <button type="button" id="extension-download">Download from the Web Store</button>
+          </div>
+          <form id="extension-folder-form" class="actions">
+            <label>Or copy it from a folder <input type="text" id="extension-folder" size="48" required /></label>
+            <button type="submit" id="extension-use">Use this folder</button>
+          </form>
+
+          <h3>Google’s consent page</h3>
+          <p>rankcheck runs one search in its own browser. If Google asks about cookies first, answer it here.</p>
+          <div class="actions">
+            <button type="button" id="consent-open">Show the consent page</button>
+            <button type="button" id="consent-cancel" hidden>Cancel</button>
+          </div>
+          <p id="consent-hint" class="hint" hidden>
+            Click the picture to use your mouse and keyboard on that page. Ctrl+M leaves it.
+          </p>
+          <div id="consent-view" class="live"></div>
+
+          <h3>Search profile</h3>
+          <p>Only for emergencies: to Google, a new profile is a stranger. The old one is kept.</p>
+          <div class="actions">
+            <button type="button" id="profile-reset">Reset search profile</button>
+          </div>
+        </div>
       </section>
     </main>
 

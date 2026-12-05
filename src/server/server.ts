@@ -22,6 +22,10 @@ import type {
   PreviewRequest,
   RunEngine,
   RunRequest,
+  SetupActions,
+  SetupFolderRequest,
+  SetupResponse,
+  SetupResult,
   WorkbookIO,
 } from '../contracts/index.ts';
 import { ConfigError, rowKeyId } from '../contracts/index.ts';
@@ -40,6 +44,8 @@ export interface ServerOptions {
   createEngine(context: EngineContext): RunEngine | Promise<RunEngine>;
   computeMetrics: ComputeMetrics;
   preflight: Preflight;
+  /** The Setup check's actions. Without them the `/api/setup` routes answer 404. */
+  setup?: SetupActions;
   /** Folder holding history.csv, `%LOCALAPPDATA%\rankcheck`. */
   historyDir: string;
   appVersion: string;
@@ -123,6 +129,9 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
   let unsubscribe: (() => void)[] = [];
   let notice: string | null = null;
   let preflight: Promise<PreflightCheck[]> | null = null;
+  // A setup action holds the worker profile or the extension folder, so a run and the setup check wait for it.
+  let setupStep: Promise<unknown> | null = null;
+  let consent: { abort: AbortController; waiting: boolean } | null = null;
   let port = 0;
 
   const log = (level: Level, text: string): void => {
@@ -143,7 +152,12 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
     }
   };
 
-  const shown = (status: EngineStatus): EngineStatus => (notice === null ? status : { ...status, message: notice });
+  // A notice does not hide why a run is paused or stopped.
+  const shown = (status: EngineStatus): EngineStatus => {
+    if (notice === null) return status;
+    const keep = status.message !== null && status.phase !== 'finished';
+    return { ...status, message: keep ? `${status.message} · ${notice}` : notice };
+  };
   const publishStatus = (status = runs.status()): void => hub.broadcast({ topic: 'status', data: shown(status) });
 
   const watch = (run: OpenRun): void => {
@@ -181,19 +195,72 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
   const runPreflight = async (): Promise<PreflightCheck[]> => {
     if (preflight) return preflight;
     if (runs.active) throw new HttpError(409, 'the setup check cannot run while a run is active: stop the run first');
+    if (setupStep) throw new HttpError(409, 'finish the setup step in progress first');
     preflight = options.preflight(config.get()).finally(() => (preflight = null));
     return preflight;
+  };
+
+  const setupActions = (): SetupActions => {
+    if (!options.setup) throw new HttpError(404, 'this instance has no setup actions');
+    return options.setup;
+  };
+
+  const setupFree = (): void => {
+    if (runs.active || runs.opening) throw new HttpError(409, 'stop the run first');
+    if (preflight) throw new HttpError(409, 'wait for the setup check to finish');
+    if (setupStep) throw new HttpError(409, 'another setup step is still running');
+  };
+
+  const logged = (result: SetupResult): SetupResult => {
+    log(result.ok ? 'info' : 'warn', result.message);
+    return result;
+  };
+
+  const failedStep = (error: unknown): SetupResult => ({ ok: false, message: message(error) });
+
+  const setupAction = async (work: () => Promise<SetupResult>): Promise<SetupResult> => {
+    setupFree();
+    const step = work().catch(failedStep);
+    setupStep = step;
+    try {
+      return logged(await step);
+    } finally {
+      setupStep = null;
+    }
+  };
+
+  /** The consent step waits for the person, so it answers at once and reports on the WebSocket. */
+  const startConsent = (): SetupResult => {
+    const setup = setupActions();
+    setupFree();
+    const current = { abort: new AbortController(), waiting: false };
+    consent = current;
+    const waiting = (): void => {
+      current.waiting = true;
+      hub.broadcast({ topic: 'setup', data: { state: 'waiting' } });
+    };
+    setupStep = setup
+      .consent(hub.channel, current.abort.signal, waiting)
+      .catch(failedStep)
+      .then((result) => {
+        consent = null;
+        setupStep = null;
+        hub.broadcast({ topic: 'setup', data: { state: 'ended', ...logged(result) } });
+      });
+    return { ok: true, message: 'Opening Google in the search browser…' };
   };
 
   const act = async (action: string): Promise<ActionResponse> => {
     const engine = runs.current?.engine;
     if (!engine) return { ok: false, reason: 'no workbook is loaded' };
     if (runs.opening) return { ok: false, reason: 'another workbook is being opened' };
+    // The setup check and the setup actions use the same browser profile.
+    const busy = { ok: false, reason: 'finish the setup step in progress first' };
     try {
       switch (action) {
         case 'start':
-          // The setup check uses the same browser profile.
           await preflight?.catch(() => {});
+          if (setupStep) return busy;
           await engine.start();
           return { ok: true };
         case 'pause':
@@ -201,6 +268,7 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
           return { ok: true };
         case 'resume':
           await preflight?.catch(() => {});
+          if (setupStep) return busy;
           return await engine.resume();
         case 'stop':
           await engine.stop();
@@ -295,6 +363,34 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
         return sendJson(res, 200, { settings: SETTINGS, warnings: [...(config.warnings ?? [])] });
       case 'GET /api/preflight':
         return sendJson(res, 200, await runPreflight());
+      case 'GET /api/setup': {
+        const info = await setupActions().info();
+        return sendJson(res, 200, { ...info, consentWaiting: consent?.waiting ?? false } satisfies SetupResponse);
+      }
+      case 'POST /api/setup/copy-extension': {
+        const setup = setupActions();
+        return sendJson(res, 200, await setupAction(() => setup.copyExtension()));
+      }
+      case 'POST /api/setup/download-extension': {
+        const setup = setupActions();
+        return sendJson(res, 200, await setupAction(() => setup.downloadExtension()));
+      }
+      case 'POST /api/setup/extension-folder': {
+        const setup = setupActions();
+        const { folder } = (await readJson(req)) as unknown as SetupFolderRequest;
+        if (typeof folder !== 'string' || folder.trim() === '') throw new HttpError(400, 'name the extension folder');
+        return sendJson(res, 200, await setupAction(() => setup.useExtensionFolder(folder.trim())));
+      }
+      case 'POST /api/setup/reset-profile': {
+        const setup = setupActions();
+        return sendJson(res, 200, await setupAction(() => setup.resetProfile()));
+      }
+      case 'POST /api/setup/consent':
+        return sendJson(res, 200, startConsent());
+      case 'POST /api/setup/consent/cancel':
+        if (!consent) return sendJson(res, 200, { ok: false, reason: 'no consent page is open' });
+        consent.abort.abort();
+        return sendJson(res, 200, { ok: true });
       case 'POST /api/open-folder': {
         const folder = runs.current?.runFolder;
         if (!folder) return sendJson(res, 200, { ok: false, reason: 'no workbook is loaded' });
@@ -415,6 +511,9 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
       return () => void runOpenedListeners.delete(listener);
     },
     async close() {
+      // A consent page left open has a browser behind it, which must be closed first.
+      consent?.abort.abort();
+      await setupStep?.catch(() => {});
       offConfig();
       for (const off of unsubscribe.splice(0)) off();
       hub.close();
