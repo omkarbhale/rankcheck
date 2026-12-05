@@ -361,20 +361,24 @@ export interface RunEngine {
 
 ## Local server API (`contracts/api.ts`)
 
-All requests carry the header `x-rankcheck-token: <token>`. The WebSocket passes the token as `?token=`. Bodies are JSON unless stated otherwise.
+The server listens on `127.0.0.1` only and answers 403 to a `Host` other than `127.0.0.1:<port>` or `localhost:<port>`. All requests under `/api` and `/runs` carry the header `x-rankcheck-token: <token>`; without it they get 401. The static UI files need no token, because a browser cannot send one when it opens the page. The WebSocket passes the token as `?token=`. Bodies are JSON unless stated otherwise. A 4xx or 5xx response is `{ error }`, except for `PUT /api/config`'s `{ errors }`.
 
 | Method and path | Body, then response |
 |---|---|
 | `GET /api/state` | `EngineStatus` plus `{ run: { runId, folder, fileName, sheet } \| null }` |
-| `POST /api/workbook` | raw bytes, header `x-file-name` → `{ uploadId, info: WorkbookInfo, resumeCandidates: { runId, folder, finished, total, createdAt }[] }` |
+| `POST /api/workbook` | raw bytes, header `x-file-name` (percent-encoded UTF-8) → `{ uploadId, info: WorkbookInfo, resumeCandidates: { runId, folder, finished, total, createdAt, sheet, sameInput }[] }` |
+| `POST /api/preview` | `{ uploadId, sheet, columns: ColumnMap }` → `{ headers, rows: InputRow[], total, toSearch, domains, estimateMs }` |
 | `POST /api/run` | `{ uploadId, sheet, columns: ColumnMap, mode: 'new' \| 'resume' \| 'carry-over', runId? }` → `{ runId, total, estimateMs }` |
 | `POST /api/run/start`, `/pause`, `/resume`, `/stop`, `/retry-failed` | none → `{ ok, reason? }` |
 | `GET /api/rows?status=&offset=&limit=` | → `{ total, rows: (InputRow & { result: RowResult \| null })[] }` |
 | `GET /api/metrics` | → `ComputeMetrics` output for the open run |
 | `GET /api/history` | → `history.csv` as JSON rows |
-| `GET /api/config`, `PUT /api/config` | `DeepPartial<Config>` → `Config` or `{ errors }` |
-| `GET /api/preflight` | → `PreflightCheck[]` |
-| `POST /api/open-folder` | → opens the run folder in Explorer |
+| `GET /api/config`, `PUT /api/config` | `DeepPartial<Config>` → `Config` or `{ errors }`; `PUT` also saves config.toml |
+| `GET /api/config/schema` | → `{ settings: SettingInfo[], warnings }`, from which the Settings screen is built |
+| `GET /api/preflight` | → `PreflightCheck[]`; 409 while a run is active |
+| `POST /api/open-folder` | → `{ ok, reason? }`; opens the run folder in Explorer |
+| `POST /api/focus` | → `{ ok, reason? }`; brings the app window forward, reopening it if it was closed (used by a second start) |
+| `POST /api/quit` | → `{ ok }`, then stops the run and exits |
 | `GET /runs/<runId>/screenshots/<file>` | the image |
 | `WS /ws` | server→client `{ topic: 'status', data: EngineStatus }`, `{ topic: 'row', data: RowResult }`, `{ topic: 'log', data: { at, level, text } }`, `{ topic: 'handoff', data: HandoffServerMsg }`; client→server `{ topic: 'handoff', data: HandoffClientMsg }` |
 
@@ -382,8 +386,12 @@ The same bodies and messages as types:
 
 ```ts
 export type StateResponse = EngineStatus & { run: { runId: string; folder: string; fileName: string; sheet: string } | null };
-export interface ResumeCandidate { runId: string; folder: string; finished: number; total: number; createdAt: string }
+export interface ResumeCandidate { runId: string; folder: string; finished: number; total: number; createdAt: string;
+  sheet: string; sameInput: boolean }   // sameInput: same bytes ('resume'), else an edited sheet ('carry-over')
 export interface WorkbookUploadResponse { uploadId: string; info: WorkbookInfo; resumeCandidates: ResumeCandidate[] }
+export interface PreviewRequest { uploadId: string; sheet: string; columns: ColumnMap }
+export interface PreviewResponse { headers: { keyword: string; url: string; ranking: string }; rows: InputRow[];
+  total: number; toSearch: number; domains: { domain: string; rows: number }[]; estimateMs: number }
 export interface RunRequest { uploadId: string; sheet: string; columns: ColumnMap; mode: 'new' | 'resume' | 'carry-over'; runId?: string }
 export interface RunResponse { runId: string; total: number; estimateMs: number }
 export interface ActionResponse { ok: boolean; reason?: string }
@@ -392,6 +400,10 @@ export type MetricsResponse = ReturnType<ComputeMetrics>;
 export type HistoryResponse = Record<string, string>[];
 export type ConfigPatchRequest = DeepPartial<Config>;
 export type ConfigResponse = Config | { errors: Record<string, string> };
+export interface SettingInfo { section: string; key: string; type: 'string' | 'path' | 'boolean' | 'integer' | 'number'
+  | 'enum' | 'enum-list' | 'string-list' | 'path-list' | 'string-table';
+  default: unknown; description: string; live: boolean; min?: number; max?: number; values?: string[] }
+export interface ConfigSchemaResponse { settings: SettingInfo[]; warnings: string[] }
 export type PreflightResponse = PreflightCheck[];
 export type WsServerMsg =
   | { topic: 'status'; data: EngineStatus }
@@ -399,4 +411,5 @@ export type WsServerMsg =
   | { topic: 'log'; data: { at: string; level: Config['log']['level']; text: string } }
   | { topic: 'handoff'; data: HandoffServerMsg };
 export type WsClientMsg = { topic: 'handoff'; data: HandoffClientMsg };
+export interface ErrorResponse { error: string }
 ```
