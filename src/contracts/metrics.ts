@@ -41,5 +41,6 @@ export interface MinuteBucket {
 export type ComputeMetrics = (
   events: Iterable<JournalEvent>,
   nowMs: number,
+  remainingRows?: number, // rows still to search, which the journal does not record; etaMs is null without it
 ) => { run: MetricsSnapshot; last10m: MetricsSnapshot; minutes: MinuteBucket[] };
 export type HistoryLine = (events: Iterable<JournalEvent>) => Record<string, string | number>; // one CSV row per session
