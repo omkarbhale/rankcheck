@@ -128,7 +128,7 @@ Nothing else depends on another package's implementation: WP7 builds against fak
   - user-agent override (`HeadlessChrome` → `Chrome`) when `fix_user_agent` is set
   - focus emulation
   - viewport
-  - `setBlockedDomains`, which blocks the row domains plus `*://*.google.*/goto?*` and `*://*.google.*/url?*` through `Network.setBlockedURLs`
+  - `setBlockedDomains`, which blocks the row domains plus `*://*.google.*/goto?*` and `*://*.google.*/url?*` through CDP `Fetch` interception on the browser target (`Network.setBlockedURLs` does not stop navigations)
 - **Enforce the navigation allowlist** in `navigate`:
   - `https://<google.domain>/search?…`
   - `https://<google.domain>/sorry/…`
