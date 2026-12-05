@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 0; padding: 0 0 40px; color: #202124; }
+#searchform { padding: 12px 24px; border-bottom: 1px solid #dadce0; }
+#center_col { margin-left: 180px; width: 652px; }
+#rso > div, .block { margin: 0 0 24px; }
+h3 { font-size: 20px; font-weight: normal; margin: 4px 0; color: #1a0dab; }
+cite { font-style: normal; font-size: 12px; color: #4d5156; }
+a { text-decoration: none; }
+.VwiC3b { font-size: 14px; }
+.cards { display: flex; gap: 12px; }
+.card { border: 1px solid #dadce0; border-radius: 8px; padding: 8px; width: 150px; font-size: 13px; }
+.chips a { margin-right: 12px; font-size: 14px; }
+</style>
+</head>
+<body>
+<div id="main"><h1>Something went wrong</h1><p>This is not a results page, a consent page or a check page.</p></div>
+<script>
+// Live Google keeps changing after load, and the rank extension numbers only on a DOM change.
+addEventListener('load', () => setTimeout(() => {
+  const late = document.createElement('div');
+  late.className = 'fg-late';
+  late.hidden = true;
+  document.body.appendChild(late);
+}, 500));
+</script>
+</body>
+</html>
