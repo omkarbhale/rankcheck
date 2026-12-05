@@ -1,6 +1,7 @@
 // Filling a loaded workbook with results. Only the ranking cells and the added columns change.
 import type ExcelJS from 'exceljs';
 import type { AddedColumn, ColumnMap, Config, RowResult } from '../contracts/index.ts';
+import { localTime } from '../engine/row.ts';
 import { setCellValue } from './exceljs-fixes.ts';
 import { mappedColumn } from './read.ts';
 
@@ -17,19 +18,16 @@ const ADDED: Record<AddedColumn, { header: string; width: number; value: (r: Row
   },
   result_url: { header: 'Result URL', width: 50, value: (r) => r.match?.shownUrl ?? null },
   result_title: { header: 'Result title', width: 40, value: (r) => r.match?.title ?? null },
-  checked_at: { header: 'Checked at', width: 20, value: (r) => localTime(r.checkedAt) },
+  checked_at: { header: 'Checked at', width: 20, value: (r) => timeCell(r.checkedAt) },
   screenshot: { header: 'Screenshot', width: 40, value: (r) => screenshots(r).join(';') },
   rank_source: { header: 'Rank source', width: 14, value: (r) => r.rankSource },
   notes: { header: 'Notes', width: 40, value: notes },
 };
 
-/** `yyyy-mm-dd hh:mm:ss` in this computer's time zone. */
-function localTime(iso: string | null): string | null {
-  const at = new Date(iso ?? Number.NaN);
-  if (Number.isNaN(at.getTime())) return null;
-  const two = (n: number): string => String(n).padStart(2, '0');
-  const date = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
-  return `${date} ${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}`;
+/** The cell for a time of the journal, written the way the screenshots show it. */
+function timeCell(iso: string | null): string | null {
+  const at = Date.parse(iso ?? '');
+  return Number.isNaN(at) ? null : localTime(at);
 }
 
 /**

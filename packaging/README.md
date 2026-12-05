@@ -8,7 +8,7 @@ Owned by WP12 in [docs/work-packages.md](../docs/work-packages.md). Builds the o
 | `fetch-node.mjs` | Downloads the newest official Node.js 24 `win-x64` zip, checks it against `SHASUMS256.txt` and takes `node.exe` out. `build.mjs` calls it; `--node <node.exe>` skips it. |
 | `zip.mjs` | The ZIP writing and reading both need, so packaging works the same on every platform without another dependency. |
 | `Start rankcheck.cmd`, `README.txt` | Copied into the zip with CRLF line endings. |
-| `smoke.ps1` | Windows check of a built zip, run by CI. |
+| `smoke.ps1` | Windows check of a built zip, run by CI: the bundled `node.exe` and `.cmd` start the app, the window opens, the setup check passes (with the stand-in extension), a second start stays single and Quit ends everything. |
 
 ## What the application can rely on in the zip
 
