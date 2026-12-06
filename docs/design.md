@@ -297,6 +297,8 @@ The total is about **8 to 10 hours**, which the UI shows before the run starts. 
 
 A single-page app served from `127.0.0.1` on a random port, shown in the `--app` Chrome window. It binds only to loopback. A random session token is passed in the URL fragment and required on every API and WebSocket call, and the `Host` header is checked. Other local pages and DNS-rebinding attacks therefore cannot drive it.
 
+The token is in the window's address only. The console never prints the port as an address, because `127.0.0.1:<port>` pasted into an ordinary tab has no token and cannot do anything. If it is opened anyway, or with a token from an earlier start, the page shows no screens and no controls, only how to get back: double-click "Start rankcheck" again, which brings the existing window forward (see [issue 16](https://github.com/omkarbhale/rankcheck/issues/16)).
+
 Screens (tabs along the top; the Attention panel overlays everything):
 
 ```

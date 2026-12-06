@@ -259,7 +259,8 @@ async function run(
   };
 
   for (const warning of config.warnings ?? []) warn(`config: ${warning}`);
-  log('info', `rankcheck ${options.appVersion} is listening on 127.0.0.1:${server.port}`);
+  // Not written as an address: the page is useless without the token, which only the window's address carries.
+  log('info', `rankcheck ${options.appVersion} is listening on port ${server.port}`);
   await lock.publish(server.port, server.token);
 
   const { ui, chrome } = config.get();
@@ -282,8 +283,13 @@ async function run(
       warn(`the window could not open: ${messageOf(error)}`);
     }
   }
-  // The address carries the session token, so it is printed but never logged.
-  if (!appWindow) print(`Open this address in a browser: ${server.url}`);
+  if (appWindow) {
+    print('rankcheck is open in its own window. Use that window, not a browser tab.');
+    print('If you closed it, start rankcheck again (double-click "Start rankcheck") to bring it back.');
+  } else {
+    // The address carries the session token, so it is printed but never logged.
+    print(`Open this address in a browser: ${server.url}`);
+  }
 
   return { url: server.url, server, shutdown, closed };
 }

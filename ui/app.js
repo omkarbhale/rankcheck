@@ -2,6 +2,7 @@
 import { createApi, openSocket } from './api.js';
 import { setupAttention } from './attention.js';
 import { ACTIVE_PHASES, banner } from './format.js';
+import { noAccess, showNoAccess } from './no-access.js';
 import { setupMetrics } from './metrics.js';
 import { setupRun } from './run.js';
 import { setupSettings } from './settings.js';
@@ -9,12 +10,18 @@ import { setupSetup } from './setup.js';
 
 const $ = (id) => document.getElementById(id);
 
-// The token arrives in the fragment, which is never sent to a server or written to a log.
+// The token arrives in the fragment, which is never sent to a server or written to a log. start.js loads this file
+// only when there is one; the server may still refuse it (a page left over from an earlier start).
 const token = location.hash.slice(1);
 
 const listeners = new Map();
 const app = {
-  api: createApi(token),
+  api: createApi(token, {
+    onRejected() {
+      clearInterval(ticker);
+      showNoAccess('refused');
+    },
+  }),
   socket: null,
   status: {
     phase: 'idle',
@@ -61,7 +68,7 @@ const app = {
     try {
       return await work();
     } catch (error) {
-      this.toast(error.message);
+      if (!noAccess()) this.toast(error.message);
       return undefined;
     }
   },
@@ -120,14 +127,10 @@ for (const type of ['dragover', 'drop']) window.addEventListener(type, (event) =
 const ticker = setInterval(renderBanner, 500);
 
 async function start() {
-  if (token === '') {
-    $('banner').textContent = 'Open rankcheck from its own window or the address it printed.';
-    clearInterval(ticker);
-    return;
-  }
   await app.attempt(async () => {
     app.config = await app.api.get('/api/config');
   });
+  if (noAccess()) return;
   let first = true;
   app.socket = openSocket(token, {
     onOpen: () => {
