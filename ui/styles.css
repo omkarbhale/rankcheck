@@ -217,6 +217,38 @@ nav button[aria-current='page'] {
   cursor: pointer;
   text-align: center;
 }
+.load-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.needs {
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+}
+.needs h3 {
+  margin: 0 0 4px;
+  color: var(--text);
+  font-size: 13px;
+}
+.needs ul {
+  padding-left: 18px;
+  margin: 0;
+}
+.needs li {
+  margin: 2px 0;
+}
+.needs strong {
+  color: var(--text);
+}
 .drop.over {
   border-color: var(--accent);
   background: var(--info-bg);

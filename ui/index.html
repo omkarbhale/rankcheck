@@ -35,7 +35,14 @@
             <strong>Drop the keyword workbook here</strong>
             <span>or choose an .xlsx file. The original is never changed.</span>
           </label>
-          <input id="file" type="file" accept=".xlsx,.xlsm" />
+          <div class="load-row">
+            <input id="file" type="file" accept=".xlsx,.xlsm" />
+            <button type="button" id="template" class="primary">Download a template workbook (.xlsx)</button>
+          </div>
+          <section id="needs" class="needs" aria-labelledby="needs-heading" hidden>
+            <h3 id="needs-heading">What the workbook needs</h3>
+            <ul id="needs-list"></ul>
+          </section>
           <button type="button" id="load-cancel" hidden>Back to the open run</button>
         </div>
 

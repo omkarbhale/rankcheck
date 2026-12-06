@@ -106,6 +106,8 @@ export interface Api {
   get<T>(route: string): Promise<T>;
   post<T>(route: string, body?: unknown): Promise<T>;
   upload<T>(fileName: string, bytes: Uint8Array): Promise<T>;
+  /** The raw bytes of a download route. */
+  download(route: string): Promise<Uint8Array>;
 }
 
 export function apiOf(port: number, token: string): Api {
@@ -124,6 +126,11 @@ export function apiOf(port: number, token: string): Api {
     token,
     get: (route) => call('GET', route),
     post: (route, body) => call('POST', route, body === undefined ? undefined : JSON.stringify(body)),
+    download: async (route) => {
+      const response = await fetch(`http://127.0.0.1:${port}${route}`, { headers: { 'x-rankcheck-token': token } });
+      if (!response.ok) throw new Error(`GET ${route}: ${response.status}`);
+      return new Uint8Array(await response.arrayBuffer());
+    },
     upload: (fileName, bytes) =>
       call('POST', '/api/workbook', bytes as Uint8Array<ArrayBuffer>, {
         'x-file-name': encodeURIComponent(fileName),

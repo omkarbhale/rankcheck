@@ -299,6 +299,61 @@ describe('end to end', { skip: testChromeSkip(), timeout: 900_000 }, () => {
     await until('the browsers to end', () => !second.browserPids.some(alive), 15_000);
   });
 
+  test('the downloadable template, filled in and loaded again, runs and comes back filled', async () => {
+    const profile = await makeProfile();
+    cleanups.push(profile.remove);
+    const app = await startAppProcess(profile);
+    apps.push(app);
+
+    // The person downloads the template, types over nothing in row 2 (the example) and adds two rows.
+    const template = await app.api.download('/api/workbook/template');
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(template as unknown as ArrayBuffer);
+    const sheet = workbook.getWorksheet('Keywords')!;
+    sheet.addRow(['found-p1 #3', 'https://www.example.com/landing']);
+    sheet.addRow(['not-found #4', 'example.com']);
+    const filled = new Uint8Array(await workbook.xlsx.writeBuffer());
+
+    const uploaded = await app.api.upload<WorkbookUploadResponse>('rankcheck-template.xlsx', filled);
+    assert.deepEqual(uploaded.info.warnings, []);
+    assert.deepEqual(uploaded.info.detected.Keywords, { headerRow: 1, keyword: 'A', url: 'B', ranking: 'C' });
+    await app.api.post('/api/run', {
+      uploadId: uploaded.uploadId,
+      sheet: 'Keywords',
+      columns: { keyword: 'A', url: 'B', ranking: 'C', headerRow: 1 },
+      mode: 'new',
+    });
+    const runFolder = (await app.api.get<StateResponse>('/api/state')).run!.folder;
+    assert.deepEqual(await app.api.post<ActionResponse>('/api/run/start'), { ok: true });
+    await until(
+      'the run to finish',
+      async () => (await app.api.get<StateResponse>('/api/state')).phase === 'finished',
+      180_000,
+      250,
+    );
+    const { rows } = await app.api.get<RowsResponse>('/api/rows?limit=10');
+    assert.deepEqual(
+      rows.map(({ key, result }) => [key.row, result!.status, result!.rank, result!.skip ?? null]),
+      [
+        [2, 'SKIPPED', null, 'invalid-url'],
+        [3, 'FOUND', 4, null],
+        [4, 'NOT_IN_TOP_20', null, null],
+      ],
+    );
+    await until('the final save', async () =>
+      (await readJournal(runFolder)).some((e) => e.t === 'workbook-saved' && e.rows === 3),
+    );
+    const output = new ExcelJS.Workbook();
+    await output.xlsx.readFile(path.join(runFolder, 'rankcheck-template.ranked.xlsx'));
+    const out = output.getWorksheet('Keywords')!;
+    assert.deepEqual(
+      [2, 3, 4].map((row) => out.getRow(row).getCell(3).value),
+      [null, 4, '>20'],
+    );
+    await app.api.post('/api/quit');
+    assert.equal(await app.exited, 0, app.output());
+  });
+
   test('quitting in the middle of a run saves the workbook and the history line', async () => {
     const profile = await makeProfile();
     cleanups.push(profile.remove);

@@ -17,6 +17,7 @@ import type {
   RunResponse,
   SetupResponse,
   StateResponse,
+  WorkbookGuide,
   WorkbookUploadResponse,
   WsServerMsg,
 } from '../contracts/index.ts';
@@ -139,6 +140,8 @@ test('every /api and /runs request needs the token', async (t) => {
   const routes = [
     ['GET', '/api/state'],
     ['POST', '/api/workbook'],
+    ['GET', '/api/workbook/guide'],
+    ['GET', '/api/workbook/template'],
     ['POST', '/api/preview'],
     ['POST', '/api/run'],
     ['POST', '/api/run/start'],
@@ -246,6 +249,31 @@ test('the estimate at the default settings is 8 to 10 hours for 800 rows', async
   const config = await h.call('GET', '/api/config');
   const hours = estimateMs(800, config.pacing) / 3_600_000;
   assert.ok(hours > 8 && hours < 10, `${hours} h`);
+});
+
+test('the guide and the template are offered, and the template opens as a run', async (t) => {
+  const h = await harness(t);
+  const guide = await h.call<WorkbookGuide>('GET', '/api/workbook/guide');
+  assert.equal(guide.headerRow, 1);
+  assert.deepEqual(
+    guide.columns.map((c) => c.field),
+    ['keyword', 'url', 'ranking'],
+  );
+  assert.equal(guide.templateName, 'rankcheck-template.xlsx');
+
+  const response = await h.raw('GET', '/api/workbook/template', { 'x-rankcheck-token': h.server.token });
+  assert.equal(response.status, 200);
+  const uploaded = await upload(h, response.body, guide.templateName);
+  assert.equal(uploaded.status, 200);
+  assert.deepEqual(uploaded.info.warnings, []);
+  assert.deepEqual(uploaded.info.detected.Keywords, { headerRow: 1, keyword: 'A', url: 'B', ranking: 'C' });
+  const preview = await h.call<PreviewResponse & { status: number }>('POST', '/api/preview', {
+    uploadId: uploaded.uploadId,
+    sheet: 'Keywords',
+    columns,
+  });
+  assert.deepEqual([preview.status, preview.total, preview.toSearch], [200, 1, 0]);
+  assert.equal((await h.raw('GET', '/api/workbook/template')).status, 401);
 });
 
 test('bad uploads and run requests are refused with a message', async (t) => {

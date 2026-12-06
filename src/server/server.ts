@@ -35,6 +35,7 @@ import { readHistory } from './history.ts';
 import { HttpError, readBody, readJson, sameToken, send, SECURITY_HEADERS, sendJson } from './http.ts';
 import { Hub, type LogEntry } from './hub.ts';
 import { type EngineContext, type OpenRun, Runs } from './runs.ts';
+import { buildTemplate, workbookGuide } from '../workbook/template.ts';
 
 export interface ServerOptions {
   /** `warnings`, when the store has them, are shown on the Settings screen. */
@@ -77,6 +78,7 @@ export interface RankcheckServer {
   close(): Promise<void>;
 }
 
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const UPLOAD_LIMIT = 50e6;
 const MAX_ROWS_PER_REQUEST = 5000;
 
@@ -335,6 +337,10 @@ export async function startServer(options: ServerOptions): Promise<RankcheckServ
         if (name === '') throw new HttpError(400, 'the x-file-name header is missing');
         return sendJson(res, 200, await runs.upload(await readBody(req, UPLOAD_LIMIT), name));
       }
+      case 'GET /api/workbook/guide':
+        return sendJson(res, 200, workbookGuide(config.get().input));
+      case 'GET /api/workbook/template':
+        return send(res, 200, XLSX_TYPE, await buildTemplate(config.get().input));
       case 'POST /api/preview':
         return sendJson(res, 200, await runs.preview((await readJson(req)) as unknown as PreviewRequest));
       case 'POST /api/run':

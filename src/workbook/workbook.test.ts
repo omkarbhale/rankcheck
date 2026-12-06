@@ -449,3 +449,89 @@ test(
     }
   },
 );
+
+// ---- The template and the guide ----
+
+const { buildTemplate, workbookGuide, TEMPLATE_FILE_NAME } = await import('./template.ts');
+const { SYNONYMS } = await import('./columns.ts');
+
+test('the template loads as is: its headers are found, its example row is skipped, and it fills', async (t) => {
+  const bytes = await buildTemplate(input);
+  const info = await workbookIO.inspect(bytes, TEMPLATE_FILE_NAME, input);
+  assert.deepEqual(info.sheets, ['Keywords']);
+  assert.deepEqual(info.warnings, []);
+  assert.deepEqual(info.detected.Keywords, { headerRow: 1, keyword: 'A', url: 'B', ranking: 'C' });
+
+  const rows = await workbookIO.readRows(bytes, 'Keywords', columns, input);
+  assert.equal(rows.length, 1);
+  assert.equal(skipReason(rows[0]!, { input } as Config), 'invalid-url');
+
+  const out = join(scratch(t), 'template.ranked.xlsx');
+  await workbookIO.writeFilled(bytes, 'Keywords', columns, [], output, out);
+  const written = await loadWorkbook(readFileSync(out));
+  assert.equal(written.getWorksheet('Keywords')!.getCell('C1').value, 'Ranking');
+});
+
+test('the template follows the settings: header row, header text and column letters', async () => {
+  const custom: Config['input'] = {
+    ...input,
+    header_row: 3,
+    keyword_column: 'Search phrase',
+    url_column: 'A',
+    ranking_column: '',
+  };
+  const bytes = await buildTemplate(custom);
+  const info = await workbookIO.inspect(bytes, 'custom.xlsx', custom);
+  assert.deepEqual(info.warnings, []);
+  assert.deepEqual(info.detected.Keywords, { headerRow: 3, keyword: 'B', url: 'A', ranking: 'C' });
+  const rows = await workbookIO.readRows(bytes, 'Keywords', info.detected.Keywords as ColumnMap, custom);
+  assert.deepEqual(
+    rows.map((r) => r.key.row),
+    [4],
+  );
+});
+
+test('the guide lists the header names the detection accepts, and the template names are among them', async () => {
+  const guide = workbookGuide({ ...input, header_row: 2, keyword_column: 'Term', skip_rows_with_ranking: true });
+  assert.equal(guide.headerRow, 2);
+  assert.equal(guide.skipRowsWithRanking, true);
+  assert.deepEqual(
+    guide.columns.map((c) => [c.field, c.names, c.configured]),
+    [
+      ['keyword', [...SYNONYMS.keyword], 'Term'],
+      ['url', [...SYNONYMS.url], ''],
+      ['ranking', [...SYNONYMS.ranking], ''],
+    ],
+  );
+  // Every header the guide lists is really accepted.
+  for (const { field, names } of guide.columns) {
+    for (const name of names) {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('S');
+      sheet.addRow(
+        field === 'keyword' ? [name, 'url'] : field === 'url' ? ['keyword', name] : ['keyword', 'url', name],
+      );
+      const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+      const { detected } = await workbookIO.inspect(bytes, 'names.xlsx', input);
+      assert.ok(detected.S![field], `${name.toUpperCase()} is accepted as the ${field} header`);
+    }
+  }
+});
+
+test('a sheet without a keyword or URL column says what was looked for', async () => {
+  const workbook = new ExcelJS.Workbook();
+  workbook.addWorksheet('Sheet1').addRow(['Product', 'Price']);
+  const bytes = new Uint8Array(await workbook.xlsx.writeBuffer());
+  const info = await workbookIO.inspect(bytes, 'prices.xlsx', input);
+  assert.deepEqual(info.warnings, [
+    'Sheet "Sheet1": no keyword column found in row 1. Expected a header such as "keyword", "query", "search term", or enter the column letter below',
+    'Sheet "Sheet1": no URL column found in row 1. Expected a header such as "url", "link", "page", "website", or enter the column letter below',
+  ]);
+});
+
+test('the refusal of a wrong file says what is expected', async () => {
+  await assert.rejects(
+    workbookIO.inspect(Buffer.from('Keyword,URL\n'), 'list.csv', input),
+    /list\.csv is not an \.xlsx workbook.*Save As.*Keyword and a URL column/s,
+  );
+});

@@ -6,7 +6,7 @@ import { setCellValue } from './exceljs-fixes.ts';
 import { mappedColumn } from './read.ts';
 
 const MAX_CELL_TEXT = 32767;
-const NEW_RANKING_HEADER = 'Ranking';
+export const NEW_RANKING_HEADER = 'Ranking';
 
 const ADDED: Record<AddedColumn, { header: string; width: number; value: (r: RowResult) => string | number | null }> = {
   status: { header: 'Status', width: 18, value: (r) => r.status },

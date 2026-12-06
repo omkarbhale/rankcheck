@@ -3,7 +3,7 @@ import type ExcelJS from 'exceljs';
 import type { ColumnMap, Config, InputRow, WorkbookInfo } from '../contracts/index.ts';
 import { domainOf } from '../serp/match.ts';
 import { cellText, columnNumber } from './cells.ts';
-import { detectColumns } from './columns.ts';
+import { detectColumns, SYNONYMS } from './columns.ts';
 import { loadWorkbook } from './exceljs-fixes.ts';
 import { lostContentWarnings, zipEntryNames } from './package-parts.ts';
 
@@ -54,10 +54,35 @@ function mergeWarnings(sheet: ExcelJS.Worksheet, map: Partial<ColumnMap>, header
   return warnings;
 }
 
+/**
+ * Says what was looked for when no sheet of the workbook has a keyword or a URL column. A workbook with one such
+ * sheet and a "Read me" sheet is fine, so a single sheet without them is not worth a warning.
+ */
+function missingWarnings(info: WorkbookInfo, headerRow: number, cfg?: Config['input']): string[] {
+  const warnings: string[] = [];
+  const maps = Object.values(info.detected);
+  for (const field of ['keyword', 'url'] as const) {
+    // A configured column that is absent already has its own warning.
+    if (maps.some((map) => map[field] !== undefined) || cfg?.[`${field}_column`].trim()) continue;
+    const names = SYNONYMS[field].map((name) => `"${name}"`).join(', ');
+    const where = info.sheets.length === 1 ? `Sheet "${info.sheets[0]}"` : 'No sheet';
+    warnings.push(
+      `${where}: no ${field === 'url' ? 'URL' : field} column found in row ${headerRow}. ` +
+        `Expected a header such as ${names}, or enter the column letter below`,
+    );
+  }
+  return warnings;
+}
+
 export async function inspect(bytes: Uint8Array, fileName: string, cfg?: Config['input']): Promise<WorkbookInfo> {
   const entries = zipEntryNames(bytes);
   if (!entries?.includes('xl/workbook.xml')) {
-    throw new Error(`${fileName} is not an .xlsx workbook (or it is password-protected)`);
+    throw new Error(
+      `${fileName} is not an .xlsx workbook (or it is password-protected). rankcheck reads Excel .xlsx files only: ` +
+        'in Excel use Save As > Excel Workbook (.xlsx), and remove any password. ' +
+        'The sheet needs a header row with a Keyword and a URL column (and optionally Ranking); ' +
+        'the template on the Run screen shows the shape.',
+    );
   }
   const workbook = await loadWorkbook(bytes);
   const info: WorkbookInfo = {
@@ -75,6 +100,7 @@ export async function inspect(bytes: Uint8Array, fileName: string, cfg?: Config[
     info.rowCount[sheet.name] = dataRows(sheet, headerRow, columns).length;
     info.warnings.push(...warnings, ...mergeWarnings(sheet, map, headerRow));
   }
+  info.warnings.push(...missingWarnings(info, cfg?.header_row ?? 1, cfg));
   return info;
 }
 
