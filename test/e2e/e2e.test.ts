@@ -341,7 +341,7 @@ describe('end to end', { skip: testChromeSkip(), timeout: 900_000 }, () => {
     child.stderr.on('data', (data) => (output += data));
     const exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve(code ?? signal)));
     try {
-      await until('the note about the window', () => /its own window/.test(output) && output);
+      await until('the note about the window', () => /bring it back/.test(output) && output);
       assert.match(output, /double-click "Start rankcheck"/);
       assert.match(output, /listening on port \d+/);
       assert.doesNotMatch(output, /127\.0\.0\.1|localhost|http:/, output);
