@@ -417,6 +417,8 @@ The server listens on `127.0.0.1` only and answers 403 to a `Host` other than `1
 |---|---|
 | `GET /api/state` | `EngineStatus` plus `{ run: { runId, folder, fileName, sheet } \| null }` |
 | `POST /api/workbook` | raw bytes, header `x-file-name` (percent-encoded UTF-8) → `{ uploadId, info: WorkbookInfo, resumeCandidates: { runId, folder, finished, total, createdAt, sheet, sameInput }[] }` |
+| `GET /api/workbook/guide` | → `WorkbookGuide`: the headerRow, the header names each column accepts (from the detection rules) and any configured override, the sheet setting, skip-filled-rankings, the added ranking header |
+| `GET /api/workbook/template` | → an `.xlsx` sample (header row, one example row that is skipped), shaped by the `[input]` settings so it loads as is |
 | `POST /api/preview` | `{ uploadId, sheet, columns: ColumnMap }` → `{ headers, rows: InputRow[], total, toSearch, domains, estimateMs }` |
 | `POST /api/run` | `{ uploadId, sheet, columns: ColumnMap, mode: 'new' \| 'resume' \| 'carry-over', runId? }` → `{ runId, total, estimateMs }` |
 | `POST /api/run/start`, `/pause`, `/resume`, `/stop`, `/retry-failed` | none → `{ ok, reason? }` |

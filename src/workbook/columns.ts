@@ -3,15 +3,15 @@ import type ExcelJS from 'exceljs';
 import type { ColumnMap, Config } from '../contracts/index.ts';
 import { cellText, columnLetter, columnNumber } from './cells.ts';
 
-type Field = 'keyword' | 'url' | 'ranking';
+export type Field = 'keyword' | 'url' | 'ranking';
 
 // The header names listed in docs/config.md under [input], in order of preference.
-const SYNONYMS: Record<Field, readonly string[]> = {
+export const SYNONYMS: Record<Field, readonly string[]> = {
   keyword: ['keyword', 'query', 'search term'],
   url: ['url', 'link', 'page', 'website'],
   ranking: ['rank', 'ranking', 'position'],
 };
-const FIELDS: readonly Field[] = ['keyword', 'url', 'ranking'];
+export const FIELDS: readonly Field[] = ['keyword', 'url', 'ranking'];
 
 const normalise = (text: string): string => text.trim().replace(/\s+/g, ' ').toLowerCase();
 const mentions = (header: string, field: Field): boolean =>

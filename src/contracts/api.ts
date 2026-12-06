@@ -31,6 +31,21 @@ export interface WorkbookUploadResponse {
   resumeCandidates: ResumeCandidate[];
 }
 
+/** `GET /api/workbook/guide`: what a workbook must contain, from the detection rules and the settings in force. */
+export interface WorkbookGuide {
+  headerRow: number;
+  /** Per column: the header names accepted (case-insensitive, best first) and the setting that overrides them, if any. */
+  columns: { field: 'keyword' | 'url' | 'ranking'; names: string[]; configured: string }[];
+  /** `input.sheet`; empty means the first sheet is preselected and the person can pick another. */
+  sheet: string;
+  /** `input.skip_rows_with_ranking` */
+  skipRowsWithRanking: boolean;
+  /** The header of the ranking column that is added when the sheet has none. */
+  newRankingHeader: string;
+  /** The file name of `GET /api/workbook/template`. */
+  templateName: string;
+}
+
 /** `POST /api/preview` request */
 export interface PreviewRequest {
   uploadId: string;

@@ -41,6 +41,77 @@ export function setupRun(app) {
     $('load-cancel').hidden = app.run === null;
   };
 
+  // ---- What the workbook needs, and the template ----
+
+  const named = (names) => {
+    const shown = names.map((name) => `“${name === 'url' ? 'URL' : name.replace(/^./, (c) => c.toUpperCase())}”`);
+    return shown.length < 2 ? shown.join('') : `${shown.slice(0, -1).join(', ')} or ${shown.at(-1)}`;
+  };
+
+  const renderGuide = (guide) => {
+    const items = [];
+    const item = (label, text) => {
+      const li = document.createElement('li');
+      const strong = document.createElement('strong');
+      strong.textContent = label;
+      li.append(strong, ` ${text}`);
+      items.push(li);
+    };
+    const by = Object.fromEntries(guide.columns.map((column) => [column.field, column]));
+    const header = (column) =>
+      column.configured
+        ? `Set in Settings to “${column.configured}” (a header or a column letter).`
+        : `Header ${named(column.names)}.`;
+    item(
+      'An Excel .xlsx file',
+      `with the column headers in row ${guide.headerRow} (capitals do not matter) and one keyword per row below. Other file types are refused.`,
+    );
+    item('Keyword column:', header(by.keyword));
+    item(
+      'URL column:',
+      `${header(by.url)} The website to look for; only its domain has to match, so www.example.com/shoes counts as example.com.`,
+    );
+    item(
+      'Ranking column (optional):',
+      `${header(by.ranking)} Without it, a “${guide.newRankingHeader}” column is added to the filled copy. ` +
+        (guide.skipRowsWithRanking
+          ? 'Rows that already have a ranking are skipped and keep it.'
+          : 'A ranking already in a row is replaced by the new result (Settings can skip such rows instead).'),
+    );
+    item(
+      'Sheet:',
+      guide.sheet
+        ? `“${guide.sheet}” is preselected (Settings); you can pick another on the next step.`
+        : 'the first sheet is preselected; you can pick another on the next step.',
+    );
+    item(
+      'Template:',
+      'one grey example row, which rankcheck skips. Type over it, add a row per keyword, then drop the file here.',
+    );
+    $('needs-list').replaceChildren(...items);
+    $('needs').hidden = false;
+  };
+  const loadGuide = () =>
+    app.api.get('/api/workbook/guide').then(renderGuide, () => {
+      $('needs').hidden = true;
+    });
+  app.on('connected', loadGuide);
+  app.on('screen', (screenName) => screenName === 'run' && void loadGuide());
+
+  $('template').addEventListener('click', () =>
+    app.attempt(async () => {
+      const guide = await app.api.get('/api/workbook/guide');
+      const blob = await app.api.blob('/api/workbook/template');
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = guide.templateName;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+    }),
+  );
+
   // ---- Loading and confirming ----
 
   const choose = (file) =>
