@@ -1,7 +1,11 @@
 // The local server: HTTP with the token header, and one WebSocket that reconnects.
 
-export function createApi(token) {
+/** `onRejected` runs once, when the server does not accept the token: there is nothing this page can do after that. */
+export function createApi(token, { onRejected } = {}) {
+  let rejected = false;
+
   async function call(method, path, body, headers = {}) {
+    if (rejected) throw new Error('this page has no access to rankcheck');
     const init = { method, headers: { 'x-rankcheck-token': token, ...headers } };
     if (body instanceof Blob) {
       init.body = body;
@@ -14,6 +18,10 @@ export function createApi(token) {
       response = await fetch(path, init);
     } catch {
       throw new Error('rankcheck is not answering. Is it still running?');
+    }
+    if (response.status === 401) {
+      rejected = true;
+      onRejected?.();
     }
     if (!response.ok) {
       const data = await response.json().catch(() => null);

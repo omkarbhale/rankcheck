@@ -6,7 +6,7 @@
     <title>rankcheck</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="styles.css" />
-    <script type="module" src="app.js"></script>
+    <script type="module" src="start.js"></script>
   </head>
   <body>
     <header class="top">
@@ -254,6 +254,20 @@
         <img id="viewer-image" alt="" />
       </div>
     </dialog>
+
+    <section id="no-access" class="no-access" hidden>
+      <h1>This page can’t run rankcheck</h1>
+      <p id="no-access-reason"></p>
+      <p>
+        <strong>To get back into rankcheck, double-click <em>Start rankcheck</em> again.</strong>
+      </p>
+      <ul>
+        <li>If rankcheck is running, its own window comes forward.</li>
+        <li>If you closed that window, a new one opens.</li>
+        <li>If rankcheck is not running, it starts.</li>
+      </ul>
+      <p class="hint">You can close this tab. Open rankcheck only from its own window, not from a browser tab.</p>
+    </section>
 
     <p id="stopped" class="stopped" hidden>rankcheck has stopped. You can close this window.</p>
   </body>

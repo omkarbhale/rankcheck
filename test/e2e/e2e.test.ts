@@ -328,6 +328,36 @@ describe('end to end', { skip: testChromeSkip(), timeout: 900_000 }, () => {
     await until('the browsers to end', () => !app.browserPids.some(alive), 15_000);
   });
 
+  // Issue #16: the console used to print 127.0.0.1:<port>, the one address that cannot open rankcheck.
+  test('with the window open, the console names no address and says how to come back', async () => {
+    const profile = await makeProfile({ window: true });
+    cleanups.push(profile.remove);
+    const child = spawn(process.execPath, [main], {
+      env: { ...process.env, LOCALAPPDATA: profile.localAppData },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let output = '';
+    child.stdout.on('data', (data) => (output += data));
+    child.stderr.on('data', (data) => (output += data));
+    const exited = new Promise((resolve) => child.once('exit', (code, signal) => resolve(code ?? signal)));
+    try {
+      await until('the note about the window', () => /its own window/.test(output) && output);
+      assert.match(output, /double-click "Start rankcheck"/);
+      assert.match(output, /listening on port \d+/);
+      assert.doesNotMatch(output, /127\.0\.0\.1|localhost|http:/, output);
+      assert.doesNotMatch(await readFile(path.join(profile.appDir, 'logs', 'rankcheck.log'), 'utf8'), /127\.0\.0\.1/);
+      // The window really is open, at the address with the token.
+      const lock = JSON.parse(await readFile(path.join(profile.appDir, 'rankcheck.lock'), 'utf8'));
+      const api = apiOf(lock.port, lock.token);
+      assert.equal((await api.get<StateResponse>('/api/state')).run, null);
+    } finally {
+      if (process.platform === 'win32') child.kill('SIGKILL');
+      else child.kill('SIGTERM');
+      await Promise.race([exited, delay(30_000)]);
+      child.kill('SIGKILL');
+    }
+  });
+
   test('node src/main.ts serves the window, passes the setup check and runs once at a time', async () => {
     const profile = await makeProfile();
     cleanups.push(profile.remove);

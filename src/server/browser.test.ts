@@ -313,6 +313,59 @@ test(
   },
 );
 
+// Issue #16: the console shows the port, so people paste 127.0.0.1:<port> into an ordinary tab. That page has no token.
+test(
+  'an address without the token, or with an old one, says how to get back in and offers no controls',
+  { skip: testChromeSkip(), timeout: 60_000 },
+  async (t) => {
+    const app = await application({ stepMs: 1000, attentionAt: null });
+    const browser: Browser = await launchTestChrome();
+    t.after(async () => {
+      await browser.close();
+      await app.server.close();
+    });
+    const origin = `http://127.0.0.1:${app.server.port}`;
+    for (const [address, reason] of [
+      [`${origin}/`, /no access key/],
+      [`${origin}/#`, /no access key/],
+      [`${origin}/#${app.server.token}x`, /not the one rankcheck is using now/],
+    ] as const) {
+      const page = await browser.newPage();
+      const problems: string[] = [];
+      page.on('pageerror', (error) => problems.push(String(error)));
+      const calls: string[] = [];
+      page.on('request', (request) => {
+        const { pathname } = new URL(request.url());
+        if (pathname.startsWith('/api/') || pathname === '/ws') calls.push(pathname);
+      });
+      await page.goto(address);
+      await visible(page, '#no-access');
+      assert.match(await text(page, '#no-access-reason'), reason, address);
+      assert.match(await text(page, '#no-access'), /double-click Start rankcheck again/, address);
+      await picture(page, address.endsWith('x') ? '9-old-token' : '9-no-token');
+      // Nothing of the app is left: no screens, no buttons, no error banner.
+      assert.equal(await page.$('nav, main, header, #quit, #toast, button'), null, address);
+      assert.equal(await page.title(), 'rankcheck');
+      // Give a stray timer or reconnect the time to show itself.
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      assert.deepEqual(problems, [], address);
+      // A token that never came is asked about nothing. An old one is refused at once, then not asked again.
+      assert.ok(calls.length <= (address.endsWith('x') ? 1 : 0), `${address} called ${calls.join(', ')}`);
+      assert.equal(app.quit(), false);
+      await page.close();
+    }
+
+    // The token still protects the API: the page above is the only change.
+    const refused = await fetch(`${origin}/api/state`);
+    assert.equal(refused.status, 401);
+    // And the real address, with the token, still opens the app.
+    const page = await browser.newPage();
+    await page.goto(app.server.url);
+    await waitText(page, '#banner', /Load a workbook to begin/);
+    assert.equal(await page.$eval('#no-access', (element) => (element as HTMLElement).hidden), true);
+  },
+);
+
 test(
   'the app window opens, takes notifications, comes forward and reopens',
   { skip: testChromeSkip(), timeout: 60_000 },

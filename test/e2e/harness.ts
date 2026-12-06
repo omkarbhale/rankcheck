@@ -53,7 +53,7 @@ export interface Profile {
 }
 
 /** A user profile of its own, with a config.toml that paces for tests and cuts the browsers off from the network. */
-export async function makeProfile(): Promise<Profile> {
+export async function makeProfile(options: { window?: boolean } = {}): Promise<Profile> {
   const dir = await mkdtemp(path.join(tmpdir(), 'rankcheck-e2e-'));
   const localAppData = path.join(dir, 'local');
   const appDir = path.join(localAppData, 'rankcheck');
@@ -70,7 +70,7 @@ path = ${s(extensionUnderTest)}
 [chrome]
 path = ${s(process.env.RANKCHECK_TEST_CHROME ?? '')}
 profile_dir = ${s(path.join(dir, 'worker-profile'))}
-extra_args = [${s(OFFLINE_CHROME_ARG)}]
+extra_args = [${s(OFFLINE_CHROME_ARG)}${options.window ? ', "--headless=new"' : ''}]
 
 [pacing]
 min_gap_s = 0
@@ -87,7 +87,7 @@ cooldown_max_s = 0
 backoff_factor = 1
 
 [ui]
-open_window = false
+open_window = ${options.window ? 'true' : 'false'}
 `;
   await writeFile(path.join(appDir, 'config.toml'), toml);
   return {

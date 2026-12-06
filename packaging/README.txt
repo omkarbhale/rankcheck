@@ -27,6 +27,9 @@ and asks you to solve it in the same window.
 Closing the window does not stop a run. Double-click "Start rankcheck" again to get the window back, and press
 "Quit" to stop everything.
 
+rankcheck works only in its own window. If you ever see a page in a normal browser tab that says it "can't run
+rankcheck", close that tab and double-click "Start rankcheck" again: that brings the real window forward.
+
 WHERE RESULTS GO
 
 Your own Excel file is never changed. Each run gets its own folder under Documents\rankcheck, containing:
